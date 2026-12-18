@@ -1,0 +1,6 @@
+{
+  "name": "Ripkart — Crysglide Storefront",
+  "description": "Ripkart e-commerce storefront, Crysglide Pad Pack of 2 product page, and pan-India delivery checkout.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
