@@ -1,12 +1,19 @@
 import React from 'react';
 import { AppView, BRAND_LOGOS } from '../data/product';
+import {
+  BUSINESS_ADDRESS,
+  POLICY_DOCUMENTS,
+  PolicySlug,
+  SUPPORT_EMAIL,
+} from '../data/policies';
 
 interface FooterProps {
   view: AppView;
   onNavigate?: (view: AppView, sectionId?: string) => void;
+  onOpenPolicy?: (slug: PolicySlug) => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ view, onNavigate }) => {
+export const Footer: React.FC<FooterProps> = ({ view, onNavigate, onOpenPolicy }) => {
   const linkClass =
     'text-sm text-white/75 hover:text-mint-200 transition-colors duration-150 text-left';
 
@@ -15,7 +22,7 @@ export const Footer: React.FC<FooterProps> = ({ view, onNavigate }) => {
       <div className="max-w-7xl mx-auto px-4 sm:px-8 py-14 flex flex-col gap-12">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
           {/* Brand Column */}
-          <div className="md:col-span-5 flex flex-col gap-4">
+          <div className="md:col-span-4 flex flex-col gap-4">
             <div className="inline-flex items-center bg-surface rounded-md px-3 py-1.5 w-fit">
               <img
                 src={BRAND_LOGOS.primary}
@@ -30,16 +37,19 @@ export const Footer: React.FC<FooterProps> = ({ view, onNavigate }) => {
             <p className="text-sm text-mint-200">
               Support:{' '}
               <a
-                href="mailto:care@ripkart.in"
+                href={`mailto:${SUPPORT_EMAIL}`}
                 className="underline underline-offset-4 hover:text-white transition-colors"
               >
-                care@ripkart.in
+                {SUPPORT_EMAIL}
               </a>
+            </p>
+            <p className="text-xs text-white/65 max-w-sm leading-relaxed">
+              {BUSINESS_ADDRESS}
             </p>
           </div>
 
           {/* Explore Links */}
-          <div className="md:col-span-3 flex flex-col gap-3">
+          <div className="md:col-span-2 flex flex-col gap-3">
             <h3 className="font-display text-sm font-semibold text-white tracking-wide">
               Explore
             </h3>
@@ -82,8 +92,28 @@ export const Footer: React.FC<FooterProps> = ({ view, onNavigate }) => {
             </button>
           </div>
 
+          {/* Policies Column */}
+          <div className="md:col-span-3 flex flex-col gap-3">
+            <h3 className="font-display text-sm font-semibold text-white tracking-wide">
+              Policies
+            </h3>
+            {POLICY_DOCUMENTS.map((policy) => (
+              <a
+                key={policy.slug}
+                href={`#policy/${policy.slug}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onOpenPolicy?.(policy.slug);
+                }}
+                className={linkClass}
+              >
+                {policy.navLabel}
+              </a>
+            ))}
+          </div>
+
           {/* Payments & Promise */}
-          <div className="md:col-span-4 flex flex-col gap-3">
+          <div className="md:col-span-3 flex flex-col gap-3">
             <h3 className="font-display text-sm font-semibold text-white tracking-wide">
               Secure Payments &amp; Delivery
             </h3>

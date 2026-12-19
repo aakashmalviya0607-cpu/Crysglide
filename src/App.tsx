@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppView } from './data/product';
+import { getPolicyDocument, isPolicySlug, PolicySlug } from './data/policies';
 import {
   addCartLines,
   createCart,
@@ -19,19 +20,32 @@ import { BagModal } from './components/BagModal';
 import { QuickViewModal } from './components/QuickViewModal';
 import { StorefrontPage } from './pages/StorefrontPage';
 import { ProductPage } from './pages/ProductPage';
+import { PolicyPage } from './pages/PolicyPage';
 
 const CART_ID_STORAGE_KEY = 'ripkart_shopify_cart_id';
 
-function parseHashRoute(): { view: AppView; handle: string | null } {
+function parseHashRoute(): {
+  view: AppView;
+  handle: string | null;
+  policySlug: PolicySlug;
+} {
   const hash = window.location.hash.replace(/^#/, '');
+  if (hash.startsWith('policy/')) {
+    const slug = hash.slice('policy/'.length);
+    return {
+      view: 'policy',
+      handle: null,
+      policySlug: isPolicySlug(slug) ? slug : 'returns',
+    };
+  }
   if (hash.startsWith('product/')) {
     const handle = decodeURIComponent(hash.slice('product/'.length));
-    return { view: 'product', handle: handle || null };
+    return { view: 'product', handle: handle || null, policySlug: 'returns' };
   }
   if (hash === 'product') {
-    return { view: 'product', handle: null };
+    return { view: 'product', handle: null, policySlug: 'returns' };
   }
-  return { view: 'storefront', handle: null };
+  return { view: 'storefront', handle: null, policySlug: 'returns' };
 }
 
 function getSavedCartId(): string | null {
@@ -61,6 +75,9 @@ export default function App() {
   const [view, setView] = useState<AppView>(initialRoute.view);
   const [activeProductHandle, setActiveProductHandle] = useState<string | null>(
     initialRoute.handle
+  );
+  const [activePolicySlug, setActivePolicySlug] = useState<PolicySlug>(
+    initialRoute.policySlug
   );
 
   const [products, setProducts] = useState<ShopifyProduct[]>([]);
@@ -151,16 +168,19 @@ export default function App() {
   useEffect(() => {
     if (view === 'product' && activeProduct) {
       document.title = `${activeProduct.title} — Ripkart`;
+    } else if (view === 'policy') {
+      document.title = `${getPolicyDocument(activePolicySlug).title} — Ripkart`;
     } else {
       document.title = 'Ripkart — Smooth Skin, Zero Burn';
     }
-  }, [view, activeProduct]);
+  }, [view, activeProduct, activePolicySlug]);
 
   useEffect(() => {
     const handleHashChange = () => {
       const next = parseHashRoute();
       setView(next.view);
       setActiveProductHandle(next.handle);
+      setActivePolicySlug(next.policySlug);
     };
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
@@ -197,6 +217,16 @@ export default function App() {
     setActiveProductHandle(handle);
     setView('product');
     const nextHash = `#product/${encodeURIComponent(handle)}`;
+    if (window.location.hash !== nextHash) {
+      window.history.pushState(null, '', nextHash);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const handleOpenPolicy = useCallback((slug: PolicySlug) => {
+    setActivePolicySlug(slug);
+    setView('policy');
+    const nextHash = `#policy/${slug}`;
     if (window.location.hash !== nextHash) {
       window.history.pushState(null, '', nextHash);
     }
@@ -321,6 +351,12 @@ export default function App() {
           onAddVariantToBag={handleAddVariantToBag}
           onOpenQuickView={(product, variant) => setQuickViewTarget({ product, variant })}
         />
+      ) : view === 'policy' ? (
+        <PolicyPage
+          slug={activePolicySlug}
+          onSelectPolicy={handleOpenPolicy}
+          onNavigate={handleNavigate}
+        />
       ) : (
         <ProductPage
           product={activeProduct}
@@ -333,7 +369,7 @@ export default function App() {
         />
       )}
 
-      <Footer view={view} onNavigate={handleNavigate} />
+      <Footer view={view} onNavigate={handleNavigate} onOpenPolicy={handleOpenPolicy} />
 
       <BagModal
         isOpen={isBagOpen}

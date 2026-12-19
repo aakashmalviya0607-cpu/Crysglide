@@ -1,6 +1,6 @@
 import missionFlatlayImg from '../assets/images/ripkart_routine_flatlay_1797627216360.jpg';
 
-export type AppView = 'storefront' | 'product';
+export type AppView = 'storefront' | 'product' | 'policy';
 
 export const BRAND_LOGOS = {
   primary: '/assets/aistudio/Logo_design_for_ripkart_store_272349ac_2K_4633c1dc.jpg',
