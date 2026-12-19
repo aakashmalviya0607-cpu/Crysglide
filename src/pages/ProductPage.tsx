@@ -1,48 +1,148 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AppView,
-  CRYSGLIDE_PRODUCT,
   FAQ_ITEMS,
-  GALLERY_IMAGES,
   HOW_TO_USE_STEPS,
   SAFETY_GUIDELINES,
-  WHY_YOU_WILL_LIKE_IT,
+  TRUST_HIGHLIGHTS,
 } from '../data/product';
+import {
+  findMatchingVariant,
+  formatMoney,
+  getInitialSelectedOptions,
+  getSavingsAmount,
+  hasRealOptions,
+  ShopifyProduct,
+  ShopifyVariant,
+} from '../lib/shopify';
 import { ResilientImage } from '../components/ResilientImage';
+import {
+  FormattedDescription,
+  getShortProductSummary,
+} from '../components/FormattedDescription';
 
 interface ProductPageProps {
-  onNavigate: (view: AppView, hash?: string) => void;
-  onAddToBag: (qty: number) => void;
+  product: ShopifyProduct | null;
+  isLoadingProducts: boolean;
+  isUpdatingCart: boolean;
+  onNavigate: (view: AppView, sectionId?: string) => void;
+  onAddVariantToBag: (variant: ShopifyVariant, qty: number) => Promise<void>;
+  onBuyNow: (variant: ShopifyVariant, qty: number) => Promise<void>;
   onOpenBag: () => void;
 }
 
 export const ProductPage: React.FC<ProductPageProps> = ({
+  product,
+  isLoadingProducts,
+  isUpdatingCart,
   onNavigate,
-  onAddToBag,
+  onAddVariantToBag,
+  onBuyNow,
   onOpenBag,
 }) => {
+  const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [selectedQty, setSelectedQty] = useState(1);
   const [justAdded, setJustAdded] = useState(false);
 
-  const activeImage = GALLERY_IMAGES[activeImageIdx];
-  const careGuideImage = GALLERY_IMAGES[5];
+  useEffect(() => {
+    if (product) {
+      setSelectedOptions(getInitialSelectedOptions(product));
+      setActiveImageIdx(0);
+      setSelectedQty(1);
+    }
+  }, [product?.id]);
 
-  const handleAddToCart = () => {
-    onAddToBag(selectedQty);
+  const activeVariant = useMemo(() => {
+    if (!product) return null;
+    return findMatchingVariant(product, selectedOptions);
+  }, [product, selectedOptions]);
+
+  if (isLoadingProducts && !product) {
+    return (
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 animate-pulse">
+          <div className="lg:col-span-7 aspect-[4/3] rounded-xl bg-surface-subtle" />
+          <div className="lg:col-span-5 h-96 rounded-xl bg-surface-subtle" />
+        </div>
+      </main>
+    );
+  }
+
+  if (!product) {
+    return (
+      <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-8 py-16">
+        <div className="bg-surface border border-border-hairline rounded-xl p-10 flex flex-col items-center text-center gap-4">
+          <span className="material-symbols-outlined text-[36px] text-pine-800" aria-hidden="true">
+            inventory_2
+          </span>
+          <h1 className="font-display text-2xl font-semibold text-ink">
+            This product is no longer available
+          </h1>
+          <p className="text-sm text-ink-muted max-w-sm">
+            It may have been sold out or removed from the catalog. Browse our other items below.
+          </p>
+          <button
+            type="button"
+            onClick={() => onNavigate('storefront', 'products')}
+            className="mt-2 px-6 py-2.5 rounded-md bg-pine-950 text-white text-sm font-semibold hover:bg-pine-800 transition-colors"
+          >
+            Back to shop
+          </button>
+        </div>
+      </main>
+    );
+  }
+
+  const images = product.images;
+  const activeImage =
+    activeImageIdx === -1 && activeVariant?.image
+      ? activeVariant.image
+      : images[activeImageIdx] ?? activeVariant?.image ?? images[0] ?? null;
+  const activePrice = activeVariant?.price ?? product.priceRange.minVariantPrice;
+  const activeCompareAt = activeVariant?.compareAtPrice ?? null;
+  const savings = getSavingsAmount(activePrice, activeCompareAt);
+  const isAvailable = activeVariant ? activeVariant.availableForSale : product.availableForSale;
+  const shortSummary = useMemo(
+    () => getShortProductSummary(product.description, 175),
+    [product.description],
+  );
+  const hasDescription = Boolean(
+    product.descriptionHtml.trim() || product.description.trim(),
+  );
+  const careGuideImage = images[images.length - 1] ?? images[0] ?? null;
+
+  const handleOptionSelect = (optionName: string, value: string) => {
+    const next = { ...selectedOptions, [optionName]: value };
+    setSelectedOptions(next);
+    const matched = findMatchingVariant(product, next);
+    if (matched?.image?.url) {
+      const idx = images.findIndex((i) => i.url === matched.image?.url);
+      setActiveImageIdx(idx >= 0 ? idx : -1);
+    }
+  };
+
+  const handleAddToCart = async () => {
+    if (!activeVariant || !isAvailable) return;
+    await onAddVariantToBag(activeVariant, selectedQty);
     setJustAdded(true);
     window.setTimeout(() => {
       setJustAdded(false);
-    }, 1000);
+    }, 1400);
+  };
+
+  const totalLinePrice = {
+    amount: String(Number(activePrice.amount) * selectedQty),
+    currencyCode: activePrice.currencyCode,
   };
 
   return (
     <main className="flex-1">
       {/* Breadcrumb */}
-      <div className="max-w-7xl mx-auto px-gutter-md lg:px-page-margin pt-gutter-lg">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 pt-6">
         <nav
           aria-label="Breadcrumb"
-          className="flex flex-wrap items-center gap-gutter-xs font-body text-body-sm text-light-on-surface-variant"
+          className="flex flex-wrap items-center gap-2 text-xs text-ink-subtle"
         >
           <a
             href="#top"
@@ -50,194 +150,242 @@ export const ProductPage: React.FC<ProductPageProps> = ({
               e.preventDefault();
               onNavigate('storefront', 'top');
             }}
-            className="hover:text-light-primary transition-colors"
+            className="hover:text-pine-800 transition-colors"
           >
             Home
           </a>
-          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-            chevron_right
-          </span>
+          <span aria-hidden="true">/</span>
           <a
             href="#products"
             onClick={(e) => {
               e.preventDefault();
               onNavigate('storefront', 'products');
             }}
-            className="hover:text-light-primary transition-colors"
+            className="hover:text-pine-800 transition-colors"
           >
-            Products
+            Shop
           </a>
-          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-            chevron_right
-          </span>
-          <span className="text-light-on-surface">Crysglide Pad, Pack of 2 (Him &amp; Her)</span>
+          <span aria-hidden="true">/</span>
+          <span className="text-ink font-medium">{product.title}</span>
         </nav>
       </div>
 
-      {/* Product Hero: Gallery + Buy Box */}
-      <section className="py-gutter-lg lg:py-gutter-xl border-b border-light-surface-variant">
-        <div className="max-w-7xl mx-auto px-gutter-md lg:px-page-margin grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
-          {/* Left Column: 6-Image Interactive Gallery */}
-          <div className="lg:col-span-7 flex flex-col gap-gutter-md">
-            <div className="rounded-xl overflow-hidden bg-light-surface-container-lowest border border-light-outline-variant shadow-sm">
-              <ResilientImage
-                src={activeImage.src}
-                alt={activeImage.alt}
-                fallbackLabel={activeImage.fallbackLabel}
-                className="w-full aspect-[4/3] object-contain bg-light-surface-container-lowest"
-              />
+      {/* Product Hero: Sticky Gallery + Sticky Buy Box */}
+      <section className="py-8 lg:py-12 border-b border-border-hairline">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+          {/* Gallery */}
+          <div className="lg:col-span-7 flex flex-col gap-4 lg:sticky lg:top-28">
+            <div className="rounded-xl overflow-hidden bg-surface border border-border-hairline">
+              {activeImage ? (
+                <ResilientImage
+                  src={activeImage.url}
+                  alt={activeImage.altText || product.title}
+                  fallbackLabel={product.title}
+                  className="w-full aspect-[4/3] object-contain bg-surface"
+                />
+              ) : (
+                <div className="w-full aspect-[4/3] flex items-center justify-center text-pine-800 bg-surface-muted">
+                  <span className="material-symbols-outlined text-[40px]" aria-hidden="true">
+                    image
+                  </span>
+                </div>
+              )}
             </div>
 
-            <div
-              className="grid grid-cols-3 sm:grid-cols-6 gap-gutter-sm"
-              role="group"
-              aria-label="Product gallery thumbnails"
-            >
-              {GALLERY_IMAGES.map((img, idx) => {
-                const active = idx === activeImageIdx;
-                return (
-                  <button
-                    key={img.id}
-                    type="button"
-                    onClick={() => setActiveImageIdx(idx)}
-                    aria-pressed={active}
-                    className={`rounded-md overflow-hidden bg-light-surface-container-lowest p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors ${
-                      active
-                        ? 'border-2 border-light-primary'
-                        : 'border border-light-outline-variant hover:border-light-primary'
-                    }`}
-                  >
-                    <ResilientImage
-                      src={img.src}
-                      alt={img.thumbAlt}
-                      fallbackLabel={img.fallbackLabel}
-                      className="w-full aspect-square object-cover rounded-sm"
-                    />
-                  </button>
-                );
-              })}
-            </div>
+            {images.length > 1 && (
+              <div
+                className="grid grid-cols-4 sm:grid-cols-6 gap-3"
+                role="group"
+                aria-label="Product gallery thumbnails"
+              >
+                {images.map((img, idx) => {
+                  const active = idx === activeImageIdx;
+                  return (
+                    <button
+                      key={img.id || img.url}
+                      type="button"
+                      onClick={() => setActiveImageIdx(idx)}
+                      aria-pressed={active}
+                      className={`rounded-lg overflow-hidden bg-surface border p-0.5 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pine-800 ${
+                        active
+                          ? 'border-pine-950 ring-1 ring-pine-950'
+                          : 'border-border-hairline opacity-75 hover:opacity-100'
+                      }`}
+                    >
+                      <ResilientImage
+                        src={img.url}
+                        alt={img.altText || product.title}
+                        fallbackLabel={product.title}
+                        className="w-full aspect-square object-cover rounded-[5px]"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
-          {/* Right Column: Buy Box */}
-          <div className="lg:col-span-5 flex flex-col gap-gutter-lg bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg shadow-sm">
-            <div className="flex flex-col gap-gutter-sm">
-              <div className="flex flex-wrap items-center gap-gutter-sm">
-                <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm">
-                  <span>Pack of 2 · Him &amp; Her</span>
-                </span>
-                <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-light-secondary text-light-on-secondary font-label text-label-sm">
-                  <span>₹100 off prepaid</span>
+          {/* Buy Box */}
+          <div className="lg:col-span-5 bg-surface border border-border-hairline rounded-xl p-6 sm:p-8 flex flex-col gap-6 lg:sticky lg:top-28">
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-ink-subtle">
+                {product.vendor && <span>{product.vendor}</span>}
+                {product.vendor && <span aria-hidden="true">·</span>}
+                {product.productType && (
+                  <>
+                    <span>{product.productType}</span>
+                    <span aria-hidden="true">·</span>
+                  </>
+                )}
+                <span className={isAvailable ? 'text-leaf-700 font-semibold' : 'text-coral-600 font-semibold'}>
+                  {isAvailable ? 'In stock' : 'Sold out'}
                 </span>
               </div>
 
-              <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface text-balance">
-                Crysglide Pad, Pack of 2 (Him &amp; Her)
+              <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-pine-950 text-balance">
+                {product.title}
               </h1>
 
-              {/* Pricing & Prepaid Offer */}
-              <div className="flex flex-wrap items-baseline gap-gutter-md pt-gutter-xs">
-                <span className="font-mono text-headline-md text-light-primary tabular-nums">
-                  ₹699
+              <div className="flex flex-wrap items-baseline gap-3 pt-1">
+                <span className="font-mono text-2xl sm:text-3xl font-semibold text-pine-950 tabular-nums">
+                  {formatMoney(activePrice)}
                 </span>
-                <span className="font-body text-body-sm text-light-on-surface-variant">
-                  Inclusive of all taxes · Pay online &amp; save ₹100
-                </span>
+                {activeCompareAt && savings && (
+                  <>
+                    <span className="font-mono text-base text-ink-subtle line-through tabular-nums">
+                      {formatMoney(activeCompareAt)}
+                    </span>
+                    <span className="text-xs font-semibold text-coral-600">
+                      Save {formatMoney(savings)}
+                    </span>
+                  </>
+                )}
               </div>
+              <p className="text-xs text-ink-subtle">
+                Inclusive of all taxes · Free pan-India delivery included
+              </p>
             </div>
 
-            {/* Prepaid Highlight Box */}
-            <div className="rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex items-start gap-gutter-sm">
-              <span
-                className="material-symbols-outlined text-[20px] text-light-primary shrink-0 mt-0.5"
-                aria-hidden="true"
-              >
-                bolt
-              </span>
-              <div className="flex flex-col gap-gutter-xs">
-                <span className="font-label text-label-lg text-light-on-surface">
-                  Prepaid Offer: Get it for ₹599
-                </span>
-                <span className="font-body text-body-sm text-light-on-surface-variant">
-                  Save ₹100 instantly on UPI, debit/credit card, or netbanking. Cash on Delivery
-                  (COD) also available.
-                </span>
+            {hasRealOptions(product) && (
+              <div className="flex flex-col gap-4 pt-4 border-t border-border-hairline">
+                {product.options.map((option) => (
+                  <div key={option.id} className="flex flex-col gap-2">
+                    <span className="text-xs font-semibold text-ink">
+                      {option.name}:{' '}
+                      <span className="font-normal text-ink-muted">
+                        {selectedOptions[option.name]}
+                      </span>
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      {option.values.map((val) => {
+                        const isSelected = selectedOptions[option.name] === val;
+                        return (
+                          <button
+                            key={val}
+                            type="button"
+                            onClick={() => handleOptionSelect(option.name, val)}
+                            aria-pressed={isSelected}
+                            className={`px-3.5 py-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+                              isSelected
+                                ? 'bg-cobalt-600 text-white border border-cobalt-600'
+                                : 'bg-cobalt-50 text-pine-950 border border-border-hairline hover:border-cobalt-600'
+                            }`}
+                          >
+                            {val}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
               </div>
-            </div>
+            )}
 
-            {/* Short Description */}
-            <p className="font-body text-body-md text-light-on-surface text-pretty">
-              Gentle crystal-textured pad for fine arm and leg hair. No cream, no blades, no
-              batteries. Reusable, and the pack of 2 means you both get one.
-            </p>
+            {shortSummary && (
+              <div className="flex flex-col gap-1.5">
+                <p className="text-sm sm:text-[15px] text-ink-muted leading-relaxed">
+                  {shortSummary}
+                </p>
+                {hasDescription && (
+                  <a
+                    href="#product-details"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      document
+                        .getElementById('product-details')
+                        ?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className="text-xs font-semibold text-cobalt-600 hover:text-pine-950 underline underline-offset-4 w-fit"
+                  >
+                    Read full description
+                  </a>
+                )}
+              </div>
+            )}
 
-            {/* Quantity + Add to Cart */}
-            <div className="flex flex-col gap-gutter-sm">
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-gutter-sm">
-                <div className="inline-flex w-fit items-center border border-light-outline-variant rounded-md bg-light-surface-container-lowest">
+            <div className="flex flex-col gap-3">
+              <div className="flex items-stretch gap-3">
+                <div className="inline-flex items-center border border-border-hairline rounded-md bg-canvas">
                   <button
                     type="button"
                     onClick={() => setSelectedQty((q) => Math.max(1, q - 1))}
                     aria-label="Decrease quantity"
-                    className="w-10 h-11 flex items-center justify-center text-light-on-surface hover:bg-light-surface-container-low rounded-l-md transition-colors"
+                    className="w-10 h-12 flex items-center justify-center text-ink hover:bg-surface-muted rounded-l-md transition-colors"
                   >
-                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                      remove
-                    </span>
+                    −
                   </button>
-                  <span className="w-10 text-center font-mono text-mono-md text-light-on-surface tabular-nums">
+                  <span className="w-9 text-center font-mono text-sm text-ink tabular-nums">
                     {selectedQty}
                   </span>
                   <button
                     type="button"
                     onClick={() => setSelectedQty((q) => q + 1)}
                     aria-label="Increase quantity"
-                    className="w-10 h-11 flex items-center justify-center text-light-on-surface hover:bg-light-surface-container-low rounded-r-md transition-colors"
+                    className="w-10 h-12 flex items-center justify-center text-ink hover:bg-surface-muted rounded-r-md transition-colors"
                   >
-                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                      add
-                    </span>
+                    +
                   </button>
                 </div>
 
                 <button
                   type="button"
+                  disabled={!isAvailable || !activeVariant || isUpdatingCart}
                   onClick={handleAddToCart}
-                  className="flex-1 inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change whitespace-nowrap"
+                  className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md bg-cobalt-600 text-white font-display text-sm font-semibold hover:bg-cobalt-700 disabled:opacity-50 disabled:pointer-events-none transition-colors whitespace-nowrap"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     shopping_bag
                   </span>
                   <span>
-                    {justAdded
-                      ? 'Added to Cart'
-                      : `Add to Cart — ₹${(selectedQty * CRYSGLIDE_PRODUCT.codPrice).toLocaleString('en-IN')}`}
+                    {!isAvailable
+                      ? 'Sold out'
+                      : justAdded
+                        ? 'Added to bag'
+                        : isUpdatingCart
+                          ? 'Adding…'
+                          : `Add to bag — ${formatMoney(totalLinePrice)}`}
                   </span>
                 </button>
               </div>
 
-              <div className="flex items-center justify-between gap-gutter-sm">
+              <div className="flex items-center gap-2.5">
                 <button
                   type="button"
-                  onClick={() => {
-                    onAddToBag(selectedQty);
-                    onNavigate('checkout');
-                  }}
-                  className="w-full inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2.5 rounded-md bg-light-surface-container-low text-light-primary border border-light-outline-variant font-label text-label-lg hover:bg-light-surface-container transition-colors whitespace-nowrap"
+                  disabled={!isAvailable || !activeVariant || isUpdatingCart}
+                  onClick={() => activeVariant && onBuyNow(activeVariant, selectedQty)}
+                  className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-mint-100 text-pine-950 border border-leaf-600/30 font-display text-sm font-semibold hover:bg-mint-200 disabled:opacity-50 disabled:pointer-events-none transition-colors whitespace-nowrap"
                 >
-                  <span>
-                    Buy now (₹{(selectedQty * CRYSGLIDE_PRODUCT.prepaidPrice).toLocaleString('en-IN')}{' '}
-                    Prepaid)
+                  <span className="material-symbols-outlined text-[17px] text-leaf-700" aria-hidden="true">
+                    lock
                   </span>
-                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                    arrow_forward
-                  </span>
+                  <span>Proceed to checkout</span>
                 </button>
+
                 {justAdded && (
                   <button
                     type="button"
                     onClick={onOpenBag}
-                    className="shrink-0 px-gutter-md py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-lg hover:bg-light-surface-container-low transition-colors whitespace-nowrap"
+                    className="shrink-0 px-4 py-3 rounded-md bg-cobalt-50 border border-border-hairline text-pine-950 text-xs font-semibold hover:border-cobalt-600 transition-colors whitespace-nowrap"
                   >
                     View bag
                   </button>
@@ -245,84 +393,22 @@ export const ProductPage: React.FC<ProductPageProps> = ({
               </div>
             </div>
 
-            {/* What's in the Box */}
-            <div className="pt-gutter-md border-t border-light-surface-variant flex flex-col gap-gutter-xs">
-              <h2 className="font-headline text-title-md text-light-on-surface">
-                What&apos;s in the box
-              </h2>
-              <p className="font-body text-body-sm text-light-on-surface-variant">
-                2 × Crysglide Pad (colours may vary, for example blue and pink)
-              </p>
-            </div>
-
-            {/* Delivery & Returns Quick Strip */}
-            <div className="pt-gutter-md border-t border-light-surface-variant grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
-              <div className="flex items-center gap-gutter-sm">
-                <span
-                  className="material-symbols-outlined text-[18px] text-light-primary"
-                  aria-hidden="true"
-                >
-                  local_shipping
-                </span>
-                <span className="font-body text-body-sm text-light-on-surface-variant">
-                  Delivery in 2–7 days
-                </span>
-              </div>
-              <div className="flex items-center gap-gutter-sm">
-                <span
-                  className="material-symbols-outlined text-[18px] text-light-primary"
-                  aria-hidden="true"
-                >
-                  assignment_return
-                </span>
-                <span className="font-body text-body-sm text-light-on-surface-variant">
-                  24-hour return policy
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Full Description & Why You'll Like It */}
-      <section className="py-12 lg:py-section border-b border-light-surface-variant">
-        <div className="max-w-7xl mx-auto px-gutter-md lg:px-page-margin grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
-          {/* Full Description */}
-          <div className="lg:col-span-5 flex flex-col gap-gutter-md">
-            <span className="font-label text-label-sm text-light-primary uppercase tracking-wider">
-              About the product
-            </span>
-            <h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface text-balance">
-              Smooth skin, the simple way
-            </h2>
-            <p className="font-body text-body-lg text-light-on-surface-variant max-w-prose text-pretty">
-              The Crysglide Pad has a fine crystal-textured surface. Glide it lightly over dry skin
-              in small circular motions to buff away fine hair and surface dullness. No creams, no
-              blades and no charging, so you can use it at home in a couple of minutes.
-            </p>
-          </div>
-
-          {/* Why You'll Like It (6 Points) */}
-          <div className="lg:col-span-7 flex flex-col gap-gutter-md">
-            <h3 className="font-headline text-headline-md text-light-on-surface">
-              Why you&apos;ll like it
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md items-stretch">
-              {WHY_YOU_WILL_LIKE_IT.map((item) => (
-                <div
-                  key={item.title}
-                  className="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex items-start gap-gutter-sm"
-                >
+            {/* Trust Grid */}
+            <div className="pt-5 border-t border-border-hairline grid grid-cols-2 gap-x-4 gap-y-4">
+              {TRUST_HIGHLIGHTS.map((item) => (
+                <div key={item.title} className="flex items-start gap-2.5">
                   <span
-                    className="material-symbols-outlined text-[20px] text-light-primary shrink-0 mt-0.5"
+                    className="material-symbols-outlined text-[18px] text-leaf-600 shrink-0 mt-0.5"
                     aria-hidden="true"
                   >
                     {item.icon}
                   </span>
-                  <p className="font-body text-body-md text-light-on-surface-variant">
-                    <strong className="text-light-on-surface font-semibold">{item.title}</strong>{' '}
-                    {item.description}
-                  </p>
+                  <div className="flex flex-col">
+                    <span className="text-xs font-semibold text-ink">{item.title}</span>
+                    <span className="text-[11px] text-ink-subtle leading-snug">
+                      {item.subtitle}
+                    </span>
+                  </div>
                 </div>
               ))}
             </div>
@@ -330,180 +416,203 @@ export const ProductPage: React.FC<ProductPageProps> = ({
         </div>
       </section>
 
-      {/* How to Use & Care */}
-      <section
-        id="how-to-use"
-        className="py-12 lg:py-section bg-light-surface-container-low border-b border-light-surface-variant"
-      >
-        <div className="max-w-7xl mx-auto px-gutter-md lg:px-page-margin flex flex-col gap-gutter-xl">
-          <div className="flex flex-col gap-gutter-xs max-w-prose">
-            <h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">
-              How to use
-            </h2>
-            <p className="font-body text-body-md text-light-on-surface-variant">
-              Follow these five gentle steps on dry skin for comfortable, everyday smoothing.
-            </p>
-          </div>
+      {/* Editorial Product Description */}
+      {hasDescription && (
+        <section id="product-details" className="py-16 lg:py-20 bg-surface border-b border-border-hairline">
+          <div className="max-w-7xl mx-auto px-4 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+            <div className="lg:col-span-4 flex flex-col gap-6 lg:sticky lg:top-28">
+              <div className="flex flex-col gap-2">
+                <span className="text-xs font-semibold text-cobalt-600 tracking-wide">
+                  Product description
+                </span>
+                <h2 className="font-display text-3xl font-semibold tracking-[-0.02em] text-pine-950 text-balance">
+                  Everything about {product.title}
+                </h2>
+              </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
-            <div className="lg:col-span-5 rounded-xl overflow-hidden bg-light-surface-container-lowest border border-light-outline-variant shadow-sm">
-              <ResilientImage
-                src={careGuideImage.src}
-                alt={careGuideImage.alt}
-                fallbackLabel={careGuideImage.fallbackLabel}
-                className="w-full aspect-square object-cover"
-              />
+              <nav
+                aria-label="Product sections"
+                className="flex flex-col gap-1 pt-4 border-t border-border-hairline text-sm"
+              >
+                <a
+                  href="#product-details"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    document
+                      .getElementById('product-details')
+                      ?.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className="py-2 px-3 rounded-md bg-cobalt-50 text-cobalt-700 font-semibold transition-colors"
+                >
+                  Overview &amp; details
+                </a>
+                <a
+                  href="#how-to-use"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    document
+                      .getElementById('how-to-use')
+                      ?.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className="py-2 px-3 rounded-md text-ink-muted hover:bg-canvas hover:text-pine-950 font-medium transition-colors"
+                >
+                  How to use &amp; care
+                </a>
+                <a
+                  href="#safety-notes"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    document
+                      .getElementById('safety-notes')
+                      ?.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className="py-2 px-3 rounded-md text-ink-muted hover:bg-canvas hover:text-pine-950 font-medium transition-colors"
+                >
+                  Before your first glide
+                </a>
+                <a
+                  href="#faq"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    document
+                      .getElementById('faq')
+                      ?.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className="py-2 px-3 rounded-md text-ink-muted hover:bg-canvas hover:text-pine-950 font-medium transition-colors"
+                >
+                  Frequently asked questions
+                </a>
+              </nav>
             </div>
 
-            <div className="lg:col-span-7 flex flex-col gap-gutter-md">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md items-stretch">
-                {HOW_TO_USE_STEPS.map((item) => (
+            <div className="lg:col-span-8">
+              <FormattedDescription
+                descriptionHtml={product.descriptionHtml}
+                description={product.description}
+              />
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* How to Use & Care */}
+      <section id="how-to-use" className="py-16 lg:py-20 bg-cobalt-50 border-b border-border-hairline">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 flex flex-col gap-10">
+          <div className="flex flex-col gap-2 max-w-xl">
+            <span className="text-xs font-semibold text-cobalt-600 tracking-wide">Usage guide</span>
+            <h2 className="font-display text-3xl font-semibold tracking-[-0.02em] text-pine-950">
+              How to use &amp; care
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+            {careGuideImage && (
+              <div className="lg:col-span-5 rounded-xl overflow-hidden bg-surface border border-border-hairline shadow-sm">
+                <ResilientImage
+                  src={careGuideImage.url}
+                  alt={careGuideImage.altText || product.title}
+                  fallbackLabel={product.title}
+                  className="w-full aspect-square object-cover"
+                />
+              </div>
+            )}
+
+            <div
+              className={`${
+                careGuideImage ? 'lg:col-span-7' : 'lg:col-span-12'
+              } flex flex-col gap-4`}
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
+                {HOW_TO_USE_STEPS.map((item, idx) => (
                   <div
                     key={item.step}
-                    className={`h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm ${
-                      item.fullWidth ? 'sm:col-span-2' : ''
+                    className={`bg-surface border border-border-hairline rounded-xl p-5 flex flex-col gap-2 ${
+                      item.fullWidth ? 'sm:col-span-2 bg-mint-100 border-mint-200' : ''
                     }`}
                   >
-                    <span className="font-mono text-mono-md text-light-primary tabular-nums">
+                    <span
+                      className={`font-mono text-xs font-semibold tabular-nums ${
+                        idx === 0
+                          ? 'text-amber-700'
+                          : idx === 4
+                            ? 'text-leaf-700'
+                            : 'text-cobalt-600'
+                      }`}
+                    >
                       {item.step}
                     </span>
-                    <p className="font-body text-body-md text-light-on-surface">{item.text}</p>
+                    <p className="text-sm text-ink leading-relaxed">{item.text}</p>
                   </div>
                 ))}
               </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
-              {/* Care Callout */}
-              <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col sm:flex-row sm:items-center gap-gutter-md">
+      {/* Safety Guidelines */}
+      <section id="safety-notes" className="py-16 lg:py-20 bg-amber-50 border-b border-amber-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+          <div className="lg:col-span-5 flex flex-col gap-2">
+            <span className="text-xs font-semibold text-coral-600 tracking-wide">
+              Please read first
+            </span>
+            <h2 className="font-display text-3xl font-semibold tracking-[-0.02em] text-ink text-balance">
+              Good to know before your first glide
+            </h2>
+            <p className="text-sm text-ink-muted leading-relaxed max-w-sm">
+              We want every session to feel calm and comfortable. Keep these quick tips in mind.
+            </p>
+          </div>
+
+          <div className="lg:col-span-7 divide-y divide-border-hairline border-y border-border-hairline">
+            {SAFETY_GUIDELINES.map((item) => (
+              <div key={item.text} className="py-4 flex items-start gap-3 text-sm text-ink-muted">
                 <span
-                  className="material-symbols-outlined text-[24px] text-light-primary shrink-0"
+                  className={`material-symbols-outlined text-[18px] ${item.colorClass} shrink-0 mt-0.5`}
                   aria-hidden="true"
                 >
-                  clean_hands
+                  {item.icon}
                 </span>
-                <div className="flex flex-col gap-gutter-xs">
-                  <h3 className="font-headline text-title-md text-light-on-surface">
-                    Care instructions
-                  </h3>
-                  <p className="font-body text-body-md text-light-on-surface-variant">
-                    Wipe the surface clean after each use, let it dry fully and store it in a dry
-                    place.
-                  </p>
-                </div>
+                <span>
+                  {item.boldPrefix && (
+                    <strong className="font-semibold text-ink">{item.boldPrefix}</strong>
+                  )}
+                  {item.text}
+                </span>
               </div>
-            </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Good to Know (Safety & Honest Expectations) */}
-      <section className="py-12 lg:py-section border-b border-light-surface-variant">
-        <div className="max-w-7xl mx-auto px-gutter-md lg:px-page-margin grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
-          <div className="lg:col-span-5 flex flex-col gap-gutter-sm">
-            <span className="font-label text-label-sm text-light-secondary uppercase tracking-wider">
-              Safety &amp; Expectations
-            </span>
-            <h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface text-balance">
-              Good to know (please read)
-            </h2>
-            <p className="font-body text-body-md text-light-on-surface-variant max-w-prose">
-              We want you to have a safe, comfortable experience. Please read these guidelines
-              before your first glide.
-            </p>
-          </div>
-
-          <div className="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg shadow-sm">
-            <ul className="flex flex-col gap-gutter-md font-body text-body-md text-light-on-surface-variant">
-              {SAFETY_GUIDELINES.map((item) => (
-                <li key={item.text} className="flex items-start gap-gutter-sm">
-                  <span
-                    className={`material-symbols-outlined text-[20px] ${item.colorClass} shrink-0 mt-0.5`}
-                    aria-hidden="true"
-                  >
-                    {item.icon}
-                  </span>
-                  <span>
-                    {item.boldPrefix && (
-                      <strong className="text-light-on-surface font-semibold">
-                        {item.boldPrefix}
-                      </strong>
-                    )}
-                    {item.text}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      {/* FAQ & Delivery/Returns */}
-      <section id="faq" className="py-12 lg:py-section">
-        <div className="max-w-7xl mx-auto px-gutter-md lg:px-page-margin grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
-          {/* FAQ Accordion */}
-          <div className="lg:col-span-7 flex flex-col gap-gutter-md">
-            <h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">
+      {/* Hairline FAQ Accordion */}
+      <section id="faq" className="py-16 lg:py-20 bg-canvas">
+        <div className="max-w-4xl mx-auto px-4 sm:px-8 flex flex-col gap-8">
+          <div className="flex flex-col gap-2">
+            <span className="text-xs font-semibold text-cobalt-600 tracking-wide">Answers</span>
+            <h2 className="font-display text-3xl font-semibold tracking-[-0.02em] text-pine-950">
               Frequently asked questions
             </h2>
-
-            <div className="flex flex-col gap-gutter-sm">
-              {FAQ_ITEMS.map((faq) => (
-                <details
-                  key={faq.question}
-                  open={faq.defaultOpen}
-                  className="group bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md"
-                >
-                  <summary className="flex items-center justify-between gap-gutter-md cursor-pointer list-none font-headline text-title-md text-light-on-surface">
-                    <span>{faq.question}</span>
-                    <span
-                      className="material-symbols-outlined text-[20px] text-light-primary shrink-0 transition-transform group-open:rotate-180"
-                      aria-hidden="true"
-                    >
-                      expand_more
-                    </span>
-                  </summary>
-                  <p className="pt-gutter-sm font-body text-body-md text-light-on-surface-variant">
-                    {faq.answer}
-                  </p>
-                </details>
-              ))}
-            </div>
           </div>
 
-          {/* Delivery and Returns Card */}
-          <div className="lg:col-span-5 bg-light-surface-container-low border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
-            <div className="flex items-center gap-gutter-sm">
-              <span
-                className="material-symbols-outlined text-[24px] text-light-primary"
-                aria-hidden="true"
-              >
-                local_shipping
-              </span>
-              <h2 className="font-headline text-headline-md text-light-on-surface">
-                Delivery and returns
-              </h2>
-            </div>
-
-            <p className="font-body text-body-md text-light-on-surface-variant">
-              Delivery in 2-7 days. 24-hour return policy. Pay online and save ₹100. COD is
-              available.
-            </p>
-
-            <div className="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
-              <div className="flex items-center justify-between">
-                <span className="font-body text-body-sm text-light-on-surface-variant">
-                  Cash on Delivery (COD)
-                </span>
-                <span className="font-mono text-mono-md text-light-on-surface tabular-nums">
-                  ₹699
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="font-body text-body-sm text-light-primary font-semibold">
-                  Prepaid (UPI / Cards)
-                </span>
-                <span className="font-mono text-mono-md text-light-primary tabular-nums">₹599</span>
-              </div>
-            </div>
+          <div className="bg-surface border border-border-hairline rounded-xl px-6 sm:px-8 divide-y divide-border-hairline">
+            {FAQ_ITEMS.map((faq) => (
+              <details key={faq.question} open={faq.defaultOpen} className="group py-5">
+                <summary className="flex items-center justify-between gap-4 cursor-pointer list-none font-display text-base font-semibold text-pine-950 hover:text-cobalt-600 transition-colors">
+                  <span>{faq.question}</span>
+                  <span
+                    className="material-symbols-outlined text-[20px] text-cobalt-600 shrink-0 transition-transform group-open:rotate-180"
+                    aria-hidden="true"
+                  >
+                    expand_more
+                  </span>
+                </summary>
+                <p className="pt-3 text-sm text-ink-muted leading-relaxed max-w-prose">
+                  {faq.answer}
+                </p>
+              </details>
+            ))}
           </div>
         </div>
       </section>

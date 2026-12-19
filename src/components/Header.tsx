@@ -1,10 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { AppView, BRAND_LOGOS } from '../data/product';
 
 interface HeaderProps {
   view: AppView;
   bagCount: number;
-  onNavigate: (view: AppView, hash?: string) => void;
+  onNavigate: (view: AppView, sectionId?: string) => void;
   onOpenBag: () => void;
 }
 
@@ -14,123 +14,88 @@ export const Header: React.FC<HeaderProps> = ({
   onNavigate,
   onOpenBag,
 }) => {
-  if (view === 'checkout') {
-    return (
-      <header className="sticky top-0 z-30 bg-light-surface border-b border-light-outline-variant">
-        <div className="max-w-6xl mx-auto px-gutter-md lg:px-page-margin h-16 flex items-center justify-between gap-gutter-md">
-          <button
-            type="button"
-            onClick={() => onNavigate('product')}
-            className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded-sm whitespace-nowrap shrink-0"
-          >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-              arrow_back
-            </span>
-            <span>Back to product</span>
-          </button>
+  const [showAnnouncement, setShowAnnouncement] = useState(true);
 
+  return (
+    <div className="sticky top-0 z-30">
+      {showAnnouncement && (
+        <div className="bg-gradient-to-r from-pine-950 via-cobalt-700 to-leaf-700 text-white h-9 px-4 flex items-center justify-between gap-4 text-xs font-medium">
+          <div className="flex-1 text-center truncate">
+            Discreet pan-India delivery in 2–7 days · Secure payments with Razorpay, UPI, Cards &amp; COD
+          </div>
           <button
             type="button"
-            onClick={() => onNavigate('storefront')}
+            onClick={() => setShowAnnouncement(false)}
+            aria-label="Dismiss announcement"
+            className="text-white/80 hover:text-white transition-colors shrink-0 p-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white rounded"
+          >
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+              close
+            </span>
+          </button>
+        </div>
+      )}
+
+      <header className="bg-surface/95 backdrop-blur-md border-b border-border-hairline">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-8">
+          {/* Zone 1: Brand Logo */}
+          <button
+            type="button"
+            onClick={() => onNavigate('storefront', 'top')}
             aria-label="Ripkart home"
-            className="flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded-sm whitespace-nowrap shrink-0"
+            className="flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt-600 rounded-sm whitespace-nowrap shrink-0"
           >
             <img
               src={BRAND_LOGOS.primary}
               alt="Ripkart"
-              className="h-9 w-auto object-contain mix-blend-multiply"
+              className="h-8 sm:h-9 w-auto object-contain mix-blend-multiply"
             />
           </button>
 
-          <div className="flex items-center gap-gutter-xs text-light-primary whitespace-nowrap shrink-0">
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-              lock
-            </span>
-            <span className="hidden sm:inline font-label text-label-sm">Secure checkout</span>
-          </div>
-        </div>
-      </header>
-    );
-  }
-
-  return (
-    <header className="sticky top-0 z-30 bg-light-surface border-b border-light-outline-variant">
-      <div className="max-w-7xl mx-auto px-gutter-md lg:px-page-margin h-16 flex items-center justify-between gap-gutter-md">
-        <button
-          type="button"
-          onClick={() => onNavigate('storefront', 'top')}
-          aria-label="Ripkart home"
-          className="flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded-sm whitespace-nowrap shrink-0"
-        >
-          <img
-            src={BRAND_LOGOS.primary}
-            alt="Ripkart"
-            className="h-9 w-auto object-contain mix-blend-multiply"
-          />
-        </button>
-
-        {view === 'storefront' ? (
-          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-gutter-xl">
+          {/* Zone 2: Clean Single-Line Navigation Links */}
+          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-7 text-sm font-medium">
             <a
               href="#products"
               onClick={(e) => {
                 e.preventDefault();
                 onNavigate('storefront', 'products');
               }}
-              className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change whitespace-nowrap shrink-0"
+              className={`hover:text-cobalt-600 transition-colors duration-150 whitespace-nowrap shrink-0 ${
+                view === 'product'
+                  ? 'text-cobalt-600 underline underline-offset-8 decoration-cobalt-600'
+                  : 'text-ink-muted'
+              }`}
             >
-              Crysglide Pad
+              Shop
             </a>
             <a
-              href="#mission"
+              href="#fit-check"
               onClick={(e) => {
                 e.preventDefault();
-                onNavigate('storefront', 'mission');
+                onNavigate('storefront', 'fit-check');
               }}
-              className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change whitespace-nowrap shrink-0"
+              className="text-ink-muted hover:text-cobalt-600 transition-colors duration-150 whitespace-nowrap shrink-0"
             >
-              Our mission
+              Where to use
+            </a>
+            <a
+              href="#why-crysglide"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('storefront', 'why-crysglide');
+              }}
+              className="text-ink-muted hover:text-cobalt-600 transition-colors duration-150 whitespace-nowrap shrink-0"
+            >
+              Compare
             </a>
             <a
               href="#how-it-works"
               onClick={(e) => {
                 e.preventDefault();
-                onNavigate('storefront', 'how-it-works');
+                if (view === 'product') onNavigate('product', 'how-to-use');
+                else onNavigate('storefront', 'how-it-works');
               }}
-              className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change whitespace-nowrap shrink-0"
-            >
-              How Crysglide works
-            </a>
-          </nav>
-        ) : (
-          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-gutter-xl">
-            <a
-              href="#products"
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate('storefront', 'products');
-              }}
-              className="font-label text-label-lg text-light-primary transition-colors duration-state-change whitespace-nowrap shrink-0"
-            >
-              Products
-            </a>
-            <a
-              href="#mission"
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate('storefront', 'mission');
-              }}
-              className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change whitespace-nowrap shrink-0"
-            >
-              Our mission
-            </a>
-            <a
-              href="#how-to-use"
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate('product', 'how-to-use');
-              }}
-              className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change whitespace-nowrap shrink-0"
+              className="text-ink-muted hover:text-cobalt-600 transition-colors duration-150 whitespace-nowrap shrink-0"
             >
               How to use
             </a>
@@ -138,37 +103,33 @@ export const Header: React.FC<HeaderProps> = ({
               href="#faq"
               onClick={(e) => {
                 e.preventDefault();
-                onNavigate('product', 'faq');
+                if (view === 'product') onNavigate('product', 'faq');
+                else onNavigate('storefront', 'faq');
               }}
-              className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change whitespace-nowrap shrink-0"
+              className="text-ink-muted hover:text-cobalt-600 transition-colors duration-150 whitespace-nowrap shrink-0"
             >
               FAQ
             </a>
           </nav>
-        )}
 
-        <div className="flex items-center gap-gutter-sm shrink-0">
+          {/* Zone 3: Single Primary Action */}
           <button
             id="open-bag-btn"
             type="button"
             onClick={onOpenBag}
-            aria-label="Open shopping bag"
-            className="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-lg hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change whitespace-nowrap shrink-0"
+            aria-label={`Open shopping bag (${bagCount} items)`}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md bg-cobalt-600 text-white text-sm font-semibold hover:bg-cobalt-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt-600 focus-visible:ring-offset-2 transition-colors duration-150 whitespace-nowrap shrink-0"
           >
-            <span className="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               shopping_bag
             </span>
             <span>Bag</span>
-            <span
-              id="bag-count-badge"
-              role="status"
-              className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-light-secondary text-light-on-secondary font-label text-label-sm tabular-nums"
-            >
-              <span>{bagCount}</span>
+            <span className="font-mono text-xs tabular-nums text-mint-200">
+              {bagCount}
             </span>
           </button>
         </div>
-      </div>
-    </header>
+      </header>
+    </div>
   );
 };

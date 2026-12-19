@@ -1,14 +1,26 @@
 import React, { useEffect, useRef } from 'react';
-import { CRYSGLIDE_PRODUCT } from '../data/product';
+import {
+  formatMoney,
+  getSavingsAmount,
+  ShopifyProduct,
+  ShopifyVariant,
+} from '../lib/shopify';
+import { getShortProductSummary } from './FormattedDescription';
 
 interface QuickViewModalProps {
   isOpen: boolean;
+  product: ShopifyProduct | null;
+  selectedVariant: ShopifyVariant | null;
+  isAdding: boolean;
   onClose: () => void;
   onAddAndOpenBag: () => void;
 }
 
 export const QuickViewModal: React.FC<QuickViewModalProps> = ({
   isOpen,
+  product,
+  selectedVariant,
+  isAdding,
   onClose,
   onAddAndOpenBag,
 }) => {
@@ -18,19 +30,31 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
     const dialog = dialogRef.current;
     if (!dialog) return;
 
-    if (isOpen && !dialog.open) {
+    if (isOpen && product && !dialog.open) {
       dialog.showModal();
-    } else if (!isOpen && dialog.open) {
+    } else if ((!isOpen || !product) && dialog.open) {
       dialog.close();
     }
-  }, [isOpen]);
+  }, [isOpen, product]);
+
+  const activePrice = selectedVariant?.price ?? product?.priceRange.minVariantPrice;
+  const activeCompareAt = selectedVariant?.compareAtPrice;
+  const savings = activePrice ? getSavingsAmount(activePrice, activeCompareAt) : null;
+  const isAvailable = selectedVariant
+    ? selectedVariant.availableForSale
+    : Boolean(product?.availableForSale);
+
+  const metaParts: string[] = [];
+  if (product?.vendor) metaParts.push(product.vendor);
+  if (product?.productType) metaParts.push(product.productType);
+  metaParts.push(isAvailable ? 'In stock' : 'Sold out');
 
   return (
     <dialog
       ref={dialogRef}
       id="quickview-modal"
       aria-labelledby="qv-title"
-      aria-describedby="qv-desc qv-body"
+      aria-describedby="qv-body"
       onCancel={(e) => {
         e.preventDefault();
         onClose();
@@ -40,57 +64,100 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
           onClose();
         }
       }}
-      className="m-auto rounded-xl bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant p-gutter-lg max-w-lg w-[calc(100%-2rem)] shadow-xl backdrop:bg-light-inverse-surface/60"
+      className="m-auto rounded-xl bg-surface text-ink border border-border-hairline p-6 sm:p-8 max-w-lg w-[calc(100%-2rem)] shadow-2xl backdrop:bg-pine-950/60"
     >
-      <header className="flex items-start justify-between gap-gutter-md mb-gutter-md">
-        <div>
-          <h2 id="qv-title" className="font-headline text-title-lg text-light-on-surface">
-            {CRYSGLIDE_PRODUCT.name}
-          </h2>
-          <p id="qv-desc" className="font-mono text-mono-md text-light-primary tabular-nums">
-            ₹{CRYSGLIDE_PRODUCT.prepaidPrice.toLocaleString('en-IN')} prepaid · ₹
-            {CRYSGLIDE_PRODUCT.codPrice.toLocaleString('en-IN')} COD
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close product specs"
-          className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container transition-colors"
-        >
-          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-            close
-          </span>
-        </button>
-      </header>
+      {product && (
+        <>
+          <header className="flex items-start justify-between gap-4 pb-4 border-b border-border-hairline">
+            <div className="flex flex-col gap-1">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-ink-subtle">
+                {metaParts.map((part, idx) => (
+                  <React.Fragment key={part}>
+                    {idx > 0 && <span aria-hidden="true">·</span>}
+                    <span className={part === 'Sold out' ? 'text-coral-600' : ''}>{part}</span>
+                  </React.Fragment>
+                ))}
+              </div>
+              <h2 id="qv-title" className="font-display text-xl font-semibold text-ink">
+                {product.title}
+              </h2>
+              <div className="flex items-baseline gap-2.5 pt-1">
+                <span className="font-mono text-lg font-semibold text-cobalt-700 tabular-nums">
+                  {formatMoney(activePrice)}
+                </span>
+                {savings && activeCompareAt && (
+                  <>
+                    <span className="font-mono text-sm text-ink-subtle line-through tabular-nums">
+                      {formatMoney(activeCompareAt)}
+                    </span>
+                    <span className="text-xs font-medium text-coral-600">
+                      Save {formatMoney(savings)}
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close product details"
+              className="inline-flex items-center justify-center w-9 h-9 rounded-md text-ink-muted hover:text-ink hover:bg-surface-muted transition-colors shrink-0"
+            >
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                close
+              </span>
+            </button>
+          </header>
 
-      <div id="qv-body" className="flex flex-col gap-gutter-sm mb-gutter-lg">
-        <p className="font-body text-body-md text-light-on-surface-variant">
-          {CRYSGLIDE_PRODUCT.summary}
-        </p>
-        <ul className="flex flex-col gap-gutter-xs font-body text-body-sm text-light-on-surface-variant list-disc pl-5">
-          {CRYSGLIDE_PRODUCT.specs.map((spec) => (
-            <li key={spec}>{spec}</li>
-          ))}
-        </ul>
-      </div>
+          <div id="qv-body" className="py-5 flex flex-col gap-4">
+            {selectedVariant && selectedVariant.title !== 'Default Title' && (
+              <div className="text-sm text-ink-muted">
+                Selected option:{' '}
+                <strong className="font-semibold text-ink">{selectedVariant.title}</strong>
+              </div>
+            )}
 
-      <footer className="flex items-center justify-end gap-gutter-sm">
-        <button
-          type="button"
-          onClick={onClose}
-          className="px-gutter-md py-2.5 rounded-md bg-light-surface-container-low text-light-on-surface font-label text-label-lg hover:bg-light-surface-container transition-colors"
-        >
-          <span>Close</span>
-        </button>
-        <button
-          type="button"
-          onClick={onAddAndOpenBag}
-          className="px-gutter-lg py-2.5 rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors"
-        >
-          <span>Add to bag</span>
-        </button>
-      </footer>
+            {product.description && (
+              <p className="text-sm text-ink-muted leading-relaxed">
+                {getShortProductSummary(product.description, 220)}
+              </p>
+            )}
+
+            <div className="pt-3 border-t border-border-hairline grid grid-cols-2 gap-3 text-xs text-ink-muted">
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-[16px] text-leaf-600" aria-hidden="true">
+                  verified_user
+                </span>
+                <span>Razorpay secured</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-[16px] text-leaf-600" aria-hidden="true">
+                  local_shipping
+                </span>
+                <span>2–7 day delivery</span>
+              </div>
+            </div>
+          </div>
+
+          <footer className="flex items-center justify-end gap-3 pt-4 border-t border-border-hairline">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2.5 rounded-md bg-cobalt-50 text-pine-950 text-sm font-medium hover:bg-cobalt-100 transition-colors"
+            >
+              Close
+            </button>
+            <button
+              type="button"
+              disabled={!isAvailable || isAdding}
+              onClick={onAddAndOpenBag}
+              className="px-6 py-2.5 rounded-md bg-cobalt-600 text-white text-sm font-semibold hover:bg-cobalt-700 disabled:opacity-50 disabled:pointer-events-none transition-colors"
+            >
+              {!isAvailable ? 'Sold out' : isAdding ? 'Adding…' : 'Add to bag'}
+            </button>
+          </footer>
+        </>
+      )}
     </dialog>
   );
 };

@@ -1,139 +1,291 @@
 import React, { useEffect, useRef } from 'react';
-import { BRAND_LOGOS, CRYSGLIDE_PRODUCT } from '../data/product';
+import { BRAND_LOGOS } from '../data/product';
+import { formatMoney, isSafeHttpsUrl, ShopifyCart } from '../lib/shopify';
+import { ResilientImage } from './ResilientImage';
 
 interface BagModalProps {
   isOpen: boolean;
-  bagQty: number;
+  cart: ShopifyCart | null;
+  isUpdating: boolean;
+  error: string | null;
   onClose: () => void;
-  onIncrement: () => void;
-  onDecrement: () => void;
-  onProceedToCheckout: () => void;
+  onUpdateLineQty: (lineId: string, quantity: number) => void;
+  onRemoveLine: (lineId: string) => void;
+  onOpenProduct: (handle: string) => void;
+}
+
+function getCheckoutTarget(): '_blank' | '_self' {
+  try {
+    return window.self !== window.top ? '_blank' : '_self';
+  } catch {
+    return '_blank';
+  }
 }
 
 export const BagModal: React.FC<BagModalProps> = ({
   isOpen,
-  bagQty,
+  cart,
+  isUpdating,
+  error,
   onClose,
-  onIncrement,
-  onDecrement,
-  onProceedToCheckout,
+  onUpdateLineQty,
+  onRemoveLine,
+  onOpenProduct,
 }) => {
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeButtonRef.current?.focus();
 
-    if (isOpen && !dialog.open) {
-      dialog.showModal();
-    } else if (!isOpen && dialog.open) {
-      dialog.close();
-    }
-  }, [isOpen]);
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, onClose]);
 
-  const subtotalPrepaid = bagQty * CRYSGLIDE_PRODUCT.prepaidPrice;
+  if (!isOpen) return null;
+
+  const lines = cart?.lines ?? [];
+  const hasLines = lines.length > 0;
+  const safeCheckoutUrl = cart && isSafeHttpsUrl(cart.checkoutUrl) ? cart.checkoutUrl : null;
+  const subtotalText = cart ? formatMoney(cart.cost.subtotalAmount) : '₹0';
+  const checkoutTarget = getCheckoutTarget();
 
   return (
-    <dialog
-      ref={dialogRef}
-      id="bag-modal"
-      aria-labelledby="bag-title"
-      aria-describedby="bag-body"
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
-      onClick={(e) => {
-        if (e.target === dialogRef.current) {
-          onClose();
-        }
-      }}
-      className="m-auto rounded-xl bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant p-gutter-lg max-w-lg w-[calc(100%-2rem)] shadow-xl backdrop:bg-light-inverse-surface/60"
+    <div
+      className="fixed inset-0 z-50 flex justify-end"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="bag-drawer-title"
     >
-      <header className="flex items-start justify-between gap-gutter-md mb-gutter-md">
-        <div className="flex items-center gap-gutter-sm">
-          <img
-            src={BRAND_LOGOS.mark}
-            alt="Ripkart mark"
-            className="w-9 h-9 rounded-md object-cover shrink-0"
-          />
-          <div>
-            <h2 id="bag-title" className="font-headline text-title-lg text-light-on-surface">
-              Your Ripkart bag
-            </h2>
-            <p className="font-body text-body-sm text-light-on-surface-variant">
-              ₹100 off on prepaid orders · Delivery in 2–7 days
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close shopping bag"
-          className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container transition-colors"
-        >
-          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-            close
-          </span>
-        </button>
-      </header>
+      {/* Backdrop */}
+      <div
+        className="fixed inset-0 bg-pine-950/60 backdrop-blur-[2px] transition-opacity"
+        onClick={onClose}
+        aria-hidden="true"
+      />
 
-      <div id="bag-body" className="flex flex-col gap-gutter-md mb-gutter-lg">
-        {bagQty > 0 ? (
-          <div className="flex items-center justify-between gap-gutter-md p-gutter-sm rounded-md bg-light-surface-container-low border border-light-surface-variant">
-            <div className="flex flex-col">
-              <span className="font-headline text-title-md text-light-on-surface">
-                {CRYSGLIDE_PRODUCT.name}
-              </span>
-              <span className="font-mono text-body-sm text-light-primary tabular-nums">
-                ₹{CRYSGLIDE_PRODUCT.prepaidPrice.toLocaleString('en-IN')} prepaid (₹
-                {CRYSGLIDE_PRODUCT.codPrice.toLocaleString('en-IN')} COD) × {bagQty}
-              </span>
-            </div>
-            <div className="flex items-center gap-gutter-xs shrink-0">
-              <button
-                type="button"
-                onClick={onDecrement}
-                aria-label={`Decrease ${CRYSGLIDE_PRODUCT.name}`}
-                className="w-8 h-8 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-lg hover:bg-light-surface-container transition-colors"
+      {/* Right-Edge Slide-Over Drawer */}
+      <aside className="relative z-10 w-full max-w-md bg-surface h-full flex flex-col shadow-2xl border-l border-border-hairline animate-drawer-in">
+        {/* Header */}
+        <header className="px-6 py-5 border-b border-border-hairline flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <img
+              src={BRAND_LOGOS.mark}
+              alt="Ripkart"
+              className="w-8 h-8 rounded-md object-cover shrink-0"
+            />
+            <div>
+              <h2
+                id="bag-drawer-title"
+                className="font-display text-lg font-semibold text-ink leading-tight"
               >
-                -
-              </button>
-              <button
-                type="button"
-                onClick={onIncrement}
-                aria-label={`Increase ${CRYSGLIDE_PRODUCT.name}`}
-                className="w-8 h-8 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-lg hover:bg-light-surface-container transition-colors"
-              >
-                +
-              </button>
+                Your bag
+              </h2>
+              <p className="text-xs text-ink-subtle tabular-nums">
+                {cart?.totalQuantity ?? 0}{' '}
+                {(cart?.totalQuantity ?? 0) === 1 ? 'item' : 'items'} · Discreet pan-India shipping
+              </p>
             </div>
           </div>
-        ) : (
-          <div className="py-gutter-lg text-center font-body text-body-md text-light-on-surface-variant">
-            Your bag is empty. Add Crysglide Pad (Pack of 2) to get started.
-          </div>
-        )}
-      </div>
 
-      <footer className="flex items-center justify-between gap-gutter-md pt-gutter-md border-t border-light-surface-variant">
-        <div className="flex flex-col">
-          <span className="font-body text-body-sm text-light-on-surface-variant">
-            Prepaid total (₹100 off/pack)
+          <button
+            ref={closeButtonRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Close shopping bag"
+            className="inline-flex items-center justify-center w-9 h-9 rounded-md text-ink-muted hover:text-ink hover:bg-surface-muted transition-colors"
+          >
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+              close
+            </span>
+          </button>
+        </header>
+
+        {/* Free Shipping Progress Note */}
+        <div className="px-6 py-3 bg-mint-100 border-b border-mint-200 flex items-center gap-2 text-xs font-medium text-pine-950">
+          <span className="material-symbols-outlined text-[16px] text-leaf-600 shrink-0" aria-hidden="true">
+            local_shipping
           </span>
-          <span className="font-mono text-mono-md text-light-primary tabular-nums">
-            ₹{subtotalPrepaid.toLocaleString('en-IN')}
-          </span>
+          <span>Discreet pan-India delivery · Arrives in 2–7 days</span>
         </div>
-        <button
-          type="button"
-          disabled={bagQty === 0}
-          onClick={onProceedToCheckout}
-          className="inline-flex items-center justify-center px-gutter-lg py-2.5 rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container disabled:pointer-events-none disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
-        >
-          <span>Proceed to delivery</span>
-        </button>
-      </footer>
-    </dialog>
+
+        {/* Cart Items */}
+        <div className="flex-1 overflow-y-auto px-6 py-5 flex flex-col gap-4">
+          {error && (
+            <div
+              role="alert"
+              className="rounded-md bg-error-bg text-error-ink px-4 py-3 text-xs leading-relaxed"
+            >
+              {error}
+            </div>
+          )}
+
+          {hasLines ? (
+            lines.map((line) => {
+              const variantLabel =
+                line.merchandise.title && line.merchandise.title !== 'Default Title'
+                  ? line.merchandise.title
+                  : null;
+              const lineImage = line.merchandise.image?.url;
+
+              return (
+                <div
+                  key={line.id}
+                  className="flex items-start gap-4 pb-4 border-b border-border-hairline last:border-b-0"
+                >
+                  {lineImage ? (
+                    <ResilientImage
+                      src={lineImage}
+                      alt={line.merchandise.image?.altText || line.merchandise.product.title}
+                      fallbackLabel={line.merchandise.product.title}
+                      className="w-20 h-20 rounded-md object-cover border border-border-hairline bg-surface-muted shrink-0"
+                    />
+                  ) : (
+                    <div className="w-20 h-20 rounded-md border border-border-hairline bg-surface-muted flex items-center justify-center text-pine-800 shrink-0">
+                      <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
+                        inventory_2
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          onOpenProduct(line.merchandise.product.handle);
+                        }}
+                        className="text-left font-display text-sm font-semibold text-ink hover:text-pine-800 transition-colors leading-snug line-clamp-2"
+                      >
+                        {line.merchandise.product.title}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isUpdating}
+                        onClick={() => onRemoveLine(line.id)}
+                        aria-label={`Remove ${line.merchandise.product.title}`}
+                        className="text-ink-subtle hover:text-coral-600 disabled:opacity-50 transition-colors shrink-0 p-0.5"
+                      >
+                        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                          delete
+                        </span>
+                      </button>
+                    </div>
+
+                    {variantLabel && (
+                      <span className="text-xs text-ink-subtle">{variantLabel}</span>
+                    )}
+
+                    <div className="flex items-center justify-between gap-3 pt-1">
+                      <div className="inline-flex items-center border border-border-hairline rounded-md bg-canvas">
+                        <button
+                          type="button"
+                          disabled={isUpdating}
+                          onClick={() =>
+                            line.quantity <= 1
+                              ? onRemoveLine(line.id)
+                              : onUpdateLineQty(line.id, line.quantity - 1)
+                          }
+                          aria-label={`Decrease quantity for ${line.merchandise.product.title}`}
+                          className="w-8 h-8 flex items-center justify-center text-ink hover:bg-surface-muted rounded-l-md disabled:opacity-50 transition-colors"
+                        >
+                          −
+                        </button>
+                        <span className="w-7 text-center font-mono text-xs text-ink tabular-nums">
+                          {line.quantity}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={isUpdating}
+                          onClick={() => onUpdateLineQty(line.id, line.quantity + 1)}
+                          aria-label={`Increase quantity for ${line.merchandise.product.title}`}
+                          className="w-8 h-8 flex items-center justify-center text-ink hover:bg-surface-muted rounded-r-md disabled:opacity-50 transition-colors"
+                        >
+                          +
+                        </button>
+                      </div>
+
+                      <span className="font-mono text-sm font-semibold text-ink tabular-nums">
+                        {formatMoney(line.cost.totalAmount)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          ) : (
+            <div className="h-full flex flex-col items-center justify-center text-center gap-3 py-12">
+              <span className="material-symbols-outlined text-[40px] text-pine-800/60" aria-hidden="true">
+                shopping_bag
+              </span>
+              <p className="font-display text-base font-semibold text-ink">Your bag is empty</p>
+              <p className="text-sm text-ink-muted max-w-[26ch]">
+                Add your favorite crystal grooming essential to continue.
+              </p>
+              <button
+                type="button"
+                onClick={onClose}
+                className="mt-2 px-5 py-2.5 rounded-md bg-cobalt-600 text-white text-sm font-medium hover:bg-cobalt-700 transition-colors"
+              >
+                Continue shopping
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Footer CTA */}
+        <footer className="px-6 py-5 border-t border-border-hairline bg-cobalt-50 flex flex-col gap-4">
+          <div className="flex items-baseline justify-between gap-4">
+            <div>
+              <span className="font-display text-sm font-semibold text-pine-950">Subtotal</span>
+              <p className="text-xs text-ink-subtle">Taxes &amp; offers applied at checkout</p>
+            </div>
+            <span className="font-mono text-xl font-semibold text-pine-950 tabular-nums">
+              {subtotalText}
+            </span>
+          </div>
+
+          {hasLines && safeCheckoutUrl ? (
+            <a
+              href={safeCheckoutUrl}
+              target={checkoutTarget}
+              rel="noopener noreferrer"
+              className={`w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-md bg-cobalt-600 text-white font-display text-sm font-semibold hover:bg-cobalt-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt-600 focus-visible:ring-offset-2 transition-colors whitespace-nowrap ${
+                isUpdating ? 'pointer-events-none opacity-60' : ''
+              }`}
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                lock
+              </span>
+              <span>{isUpdating ? 'Updating bag…' : 'Proceed to checkout'}</span>
+            </a>
+          ) : (
+            <button
+              type="button"
+              disabled
+              className="w-full inline-flex items-center justify-center px-6 py-3.5 rounded-md bg-cobalt-600 text-white font-display text-sm font-semibold opacity-40 pointer-events-none whitespace-nowrap"
+            >
+              <span>Proceed to checkout</span>
+            </button>
+          )}
+
+          <div className="flex items-center justify-center gap-2 text-xs text-ink-subtle">
+            <span className="material-symbols-outlined text-[15px] text-leaf-600" aria-hidden="true">
+              verified_user
+            </span>
+            <span>Secure payments by Razorpay · UPI · Cards · COD</span>
+          </div>
+        </footer>
+      </aside>
+    </div>
   );
 };

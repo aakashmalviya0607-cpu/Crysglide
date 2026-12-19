@@ -1,61 +1,166 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppView } from './data/product';
+import {
+  addCartLines,
+  createCart,
+  fetchAllProducts,
+  fetchCart,
+  getShopifyConfig,
+  isSafeHttpsUrl,
+  removeCartLine,
+  ShopifyCart,
+  ShopifyProduct,
+  ShopifyVariant,
+  updateCartLineQuantity,
+} from './lib/shopify';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { BagModal } from './components/BagModal';
 import { QuickViewModal } from './components/QuickViewModal';
 import { StorefrontPage } from './pages/StorefrontPage';
 import { ProductPage } from './pages/ProductPage';
-import { CheckoutPage } from './pages/CheckoutPage';
 
-const BAG_STORAGE_KEY = 'ripkart_crysglide_bag_qty';
+const CART_ID_STORAGE_KEY = 'ripkart_shopify_cart_id';
 
-function getInitialView(): AppView {
-  const hash = window.location.hash.replace('#', '');
-  if (hash.startsWith('product')) return 'product';
-  if (hash.startsWith('checkout')) return 'checkout';
-  return 'storefront';
+function parseHashRoute(): { view: AppView; handle: string | null } {
+  const hash = window.location.hash.replace(/^#/, '');
+  if (hash.startsWith('product/')) {
+    const handle = decodeURIComponent(hash.slice('product/'.length));
+    return { view: 'product', handle: handle || null };
+  }
+  if (hash === 'product') {
+    return { view: 'product', handle: null };
+  }
+  return { view: 'storefront', handle: null };
 }
 
-function getInitialBagQty(): number {
+function getSavedCartId(): string | null {
   try {
-    const raw = window.localStorage.getItem(BAG_STORAGE_KEY);
-    const parsed = raw ? parseInt(raw, 10) : 0;
-    return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+    return window.localStorage.getItem(CART_ID_STORAGE_KEY);
   } catch {
-    return 0;
+    return null;
+  }
+}
+
+function saveCartId(cartId: string | null): void {
+  try {
+    if (cartId) {
+      window.localStorage.setItem(CART_ID_STORAGE_KEY, cartId);
+    } else {
+      window.localStorage.removeItem(CART_ID_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage failures in restricted contexts
   }
 }
 
 export default function App() {
-  const [view, setView] = useState<AppView>(getInitialView);
-  const [bagQty, setBagQty] = useState<number>(getInitialBagQty);
+  const configStatus = useMemo(() => getShopifyConfig(), []);
+
+  const initialRoute = useMemo(() => parseHashRoute(), []);
+  const [view, setView] = useState<AppView>(initialRoute.view);
+  const [activeProductHandle, setActiveProductHandle] = useState<string | null>(
+    initialRoute.handle
+  );
+
+  const [products, setProducts] = useState<ShopifyProduct[]>([]);
+  const [isLoadingProducts, setIsLoadingProducts] = useState<boolean>(configStatus.configured);
+  const [productsError, setProductsError] = useState<string | null>(null);
+
+  const [cart, setCart] = useState<ShopifyCart | null>(null);
+  const [isUpdatingCart, setIsUpdatingCart] = useState(false);
+  const [cartError, setCartError] = useState<string | null>(null);
+
   const [isBagOpen, setIsBagOpen] = useState(false);
-  const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
+  const [quickViewTarget, setQuickViewTarget] = useState<{
+    product: ShopifyProduct;
+    variant: ShopifyVariant | null;
+  } | null>(null);
 
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(BAG_STORAGE_KEY, String(bagQty));
-    } catch {
-      // Ignore storage failures in restricted contexts
+  const loadProducts = useCallback(async () => {
+    if (!configStatus.configured) {
+      setIsLoadingProducts(false);
+      setProducts([]);
+      setProductsError(null);
+      return;
     }
-  }, [bagQty]);
+
+    setIsLoadingProducts(true);
+    setProductsError(null);
+    try {
+      const liveProducts = await fetchAllProducts();
+      setProducts(liveProducts);
+    } catch {
+      setProductsError('We could not refresh the catalog right now. Please try again in a moment.');
+    } finally {
+      setIsLoadingProducts(false);
+    }
+  }, [configStatus.configured]);
+
+  const hydrateCart = useCallback(async () => {
+    if (!configStatus.configured) return;
+    const savedId = getSavedCartId();
+    if (!savedId) return;
+    try {
+      const existing = await fetchCart(savedId);
+      if (existing) {
+        setCart(existing);
+      } else {
+        saveCartId(null);
+        setCart(null);
+      }
+    } catch {
+      saveCartId(null);
+      setCart(null);
+    }
+  }, [configStatus.configured]);
 
   useEffect(() => {
-    const titles: Record<AppView, string> = {
-      storefront: 'Ripkart — Crysglide Painless Crystal Hair Remover',
-      product: 'Crysglide Pad, Pack of 2 (Him & Her) — Ripkart',
-      checkout: 'Delivery & Checkout — Ripkart',
+    loadProducts();
+    hydrateCart();
+  }, [loadProducts, hydrateCart]);
+
+  useEffect(() => {
+    if (!configStatus.configured) return;
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        loadProducts();
+      }
     };
-    document.title = titles[view];
-  }, [view]);
+    const handleFocus = () => {
+      loadProducts();
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('focus', handleFocus);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [configStatus.configured, loadProducts]);
+
+  const activeProduct = useMemo(() => {
+    if (!products.length) return null;
+    if (activeProductHandle) {
+      return products.find((p) => p.handle === activeProductHandle) ?? null;
+    }
+    return products[0] ?? null;
+  }, [products, activeProductHandle]);
+
+  useEffect(() => {
+    if (view === 'product' && activeProduct) {
+      document.title = `${activeProduct.title} — Ripkart`;
+    } else {
+      document.title = 'Ripkart — Smooth Skin, Zero Burn';
+    }
+  }, [view, activeProduct]);
 
   useEffect(() => {
     const handleHashChange = () => {
-      const hash = window.location.hash.replace('#', '');
-      if (hash.startsWith('product')) setView('product');
-      else if (hash.startsWith('checkout')) setView('checkout');
-      else if (hash === '' || hash === 'storefront') setView('storefront');
+      const next = parseHashRoute();
+      setView(next.view);
+      setActiveProductHandle(next.handle);
     };
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
@@ -63,17 +168,14 @@ export default function App() {
 
   const handleNavigate = useCallback((nextView: AppView, sectionId?: string) => {
     setView(nextView);
-
     const nextHash =
       nextView === 'storefront'
         ? sectionId && sectionId !== 'top'
           ? `#${sectionId}`
           : '#storefront'
-        : nextView === 'product'
-          ? sectionId
-            ? `#product-${sectionId}`
-            : '#product'
-          : '#checkout';
+        : activeProductHandle
+          ? `#product/${encodeURIComponent(activeProductHandle)}`
+          : '#product';
 
     if (window.location.hash !== nextHash) {
       window.history.pushState(null, '', nextHash);
@@ -89,70 +191,177 @@ export default function App() {
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }, 40);
+  }, [activeProductHandle]);
+
+  const handleOpenProduct = useCallback((handle: string) => {
+    setActiveProductHandle(handle);
+    setView('product');
+    const nextHash = `#product/${encodeURIComponent(handle)}`;
+    if (window.location.hash !== nextHash) {
+      window.history.pushState(null, '', nextHash);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
-  const handleAddToBag = useCallback((qtyToAdd: number) => {
-    setBagQty((prev) => prev + qtyToAdd);
-  }, []);
+  const handleAddVariantToBag = useCallback(
+    async (variant: ShopifyVariant, qty: number): Promise<void> => {
+      setCartError(null);
+      setIsUpdatingCart(true);
+      try {
+        let updatedCart: ShopifyCart;
+        if (cart?.id) {
+          try {
+            updatedCart = await addCartLines(cart.id, variant.id, qty);
+          } catch {
+            saveCartId(null);
+            updatedCart = await createCart(variant.id, qty);
+          }
+        } else {
+          updatedCart = await createCart(variant.id, qty);
+        }
+        saveCartId(updatedCart.id);
+        setCart(updatedCart);
+      } catch {
+        setCartError('Could not add this item to your bag right now. Please try again.');
+        setIsBagOpen(true);
+      } finally {
+        setIsUpdatingCart(false);
+      }
+    },
+    [cart]
+  );
 
-  const handleProceedToCheckout = useCallback(() => {
-    setIsBagOpen(false);
-    setBagQty((prev) => (prev < 1 ? 1 : prev));
-    handleNavigate('checkout');
-  }, [handleNavigate]);
+  const handleUpdateLineQty = useCallback(
+    async (lineId: string, quantity: number) => {
+      if (!cart?.id) return;
+      setCartError(null);
+      setIsUpdatingCart(true);
+      try {
+        const updatedCart = await updateCartLineQuantity(cart.id, lineId, quantity);
+        setCart(updatedCart);
+      } catch {
+        setCartError('Could not update item quantity right now. Please try again.');
+      } finally {
+        setIsUpdatingCart(false);
+      }
+    },
+    [cart]
+  );
+
+  const handleRemoveLine = useCallback(
+    async (lineId: string) => {
+      if (!cart?.id) return;
+      setCartError(null);
+      setIsUpdatingCart(true);
+      try {
+        const updatedCart = await removeCartLine(cart.id, lineId);
+        setCart(updatedCart);
+      } catch {
+        setCartError('Could not remove this item right now. Please try again.');
+      } finally {
+        setIsUpdatingCart(false);
+      }
+    },
+    [cart]
+  );
+
+  const handleBuyNow = useCallback(
+    async (variant: ShopifyVariant, qty: number) => {
+      setCartError(null);
+      setIsUpdatingCart(true);
+      try {
+        const nextCart = cart?.id
+          ? await addCartLines(cart.id, variant.id, qty).catch(() => createCart(variant.id, qty))
+          : await createCart(variant.id, qty);
+        saveCartId(nextCart.id);
+        setCart(nextCart);
+
+        const isEmbedded = (() => {
+          try {
+            return window.self !== window.top;
+          } catch {
+            return true;
+          }
+        })();
+
+        if (!isEmbedded && isSafeHttpsUrl(nextCart.checkoutUrl)) {
+          window.location.assign(nextCart.checkoutUrl);
+        } else {
+          setIsBagOpen(true);
+        }
+      } catch {
+        setCartError('Could not start checkout right now. Please try again.');
+        setIsBagOpen(true);
+      } finally {
+        setIsUpdatingCart(false);
+      }
+    },
+    [cart]
+  );
 
   return (
-    <div className="min-h-screen flex flex-col bg-light-surface text-light-on-surface font-body">
+    <div className="min-h-screen flex flex-col bg-canvas text-ink font-body">
       <Header
         view={view}
-        bagCount={bagQty}
+        bagCount={cart?.totalQuantity ?? 0}
         onNavigate={handleNavigate}
         onOpenBag={() => setIsBagOpen(true)}
       />
 
-      {view === 'storefront' && (
+      {view === 'storefront' ? (
         <StorefrontPage
+          configStatus={configStatus}
+          products={products}
+          isLoadingProducts={isLoadingProducts}
+          productsError={productsError}
+          isUpdatingCart={isUpdatingCart}
+          onRefreshProducts={loadProducts}
           onNavigate={handleNavigate}
-          onAddToBag={handleAddToBag}
-          onOpenQuickView={() => setIsQuickViewOpen(true)}
+          onOpenProduct={handleOpenProduct}
+          onAddVariantToBag={handleAddVariantToBag}
+          onOpenQuickView={(product, variant) => setQuickViewTarget({ product, variant })}
         />
-      )}
-
-      {view === 'product' && (
+      ) : (
         <ProductPage
+          product={activeProduct}
+          isLoadingProducts={isLoadingProducts}
+          isUpdatingCart={isUpdatingCart}
           onNavigate={handleNavigate}
-          onAddToBag={handleAddToBag}
+          onAddVariantToBag={handleAddVariantToBag}
+          onBuyNow={handleBuyNow}
           onOpenBag={() => setIsBagOpen(true)}
         />
       )}
 
-      {view === 'checkout' && (
-        <CheckoutPage
-          qty={bagQty}
-          onUpdateQty={(newQty) => setBagQty(newQty)}
-          onOrderSuccess={() => setBagQty(0)}
-          onNavigate={handleNavigate}
-        />
-      )}
-
-      <Footer view={view} />
+      <Footer view={view} onNavigate={handleNavigate} />
 
       <BagModal
         isOpen={isBagOpen}
-        bagQty={bagQty}
+        cart={cart}
+        isUpdating={isUpdatingCart}
+        error={cartError}
         onClose={() => setIsBagOpen(false)}
-        onIncrement={() => setBagQty((q) => q + 1)}
-        onDecrement={() => setBagQty((q) => Math.max(0, q - 1))}
-        onProceedToCheckout={handleProceedToCheckout}
+        onUpdateLineQty={handleUpdateLineQty}
+        onRemoveLine={handleRemoveLine}
+        onOpenProduct={handleOpenProduct}
       />
 
       <QuickViewModal
-        isOpen={isQuickViewOpen}
-        onClose={() => setIsQuickViewOpen(false)}
-        onAddAndOpenBag={() => {
-          setBagQty((q) => q + 1);
-          setIsQuickViewOpen(false);
-          setIsBagOpen(true);
+        isOpen={Boolean(quickViewTarget)}
+        product={quickViewTarget?.product ?? null}
+        selectedVariant={quickViewTarget?.variant ?? null}
+        isAdding={isUpdatingCart}
+        onClose={() => setQuickViewTarget(null)}
+        onAddAndOpenBag={async () => {
+          const targetVariant =
+            quickViewTarget?.variant ??
+            quickViewTarget?.product.variants.find((v) => v.availableForSale) ??
+            quickViewTarget?.product.variants[0];
+          setQuickViewTarget(null);
+          if (targetVariant) {
+            await handleAddVariantToBag(targetVariant, 1);
+            setIsBagOpen(true);
+          }
         }}
       />
     </div>
