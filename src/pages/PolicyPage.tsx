@@ -53,7 +53,7 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({
   const doc = getPolicyDocument(slug);
 
   return (
-    <main className="flex-1 bg-canvas">
+    <main className="flex-1 bg-cobalt-50">
       {/* Breadcrumb + Header Band */}
       <section className="bg-gradient-to-br from-cobalt-100/70 via-surface to-mint-100/50 border-b border-border-hairline">
         <div className="max-w-7xl mx-auto px-4 sm:px-8 py-10 lg:py-14 flex flex-col gap-4">

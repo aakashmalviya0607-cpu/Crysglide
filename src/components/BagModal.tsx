@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { BRAND_LOGOS } from '../data/product';
 import { formatMoney, isSafeHttpsUrl, ShopifyCart } from '../lib/shopify';
+import { HOLIDAY_COUPON_CODE, HOLIDAY_THEME_ENABLED } from '../data/holiday';
 import { ResilientImage } from './ResilientImage';
 
 interface BagModalProps {
@@ -109,12 +110,29 @@ export const BagModal: React.FC<BagModalProps> = ({
           </button>
         </header>
 
-        {/* Free Shipping Progress Note */}
-        <div className="px-6 py-3 bg-mint-100 border-b border-mint-200 flex items-center gap-2 text-xs font-medium text-pine-950">
-          <span className="material-symbols-outlined text-[16px] text-leaf-600 shrink-0" aria-hidden="true">
-            local_shipping
+        {/* Holiday Delivery & Offer Strip */}
+        <div
+          className={`px-6 py-3 border-b flex items-center gap-2 text-xs font-medium ${
+            HOLIDAY_THEME_ENABLED
+              ? 'bg-crimson-100 border-crimson-500/20 text-crimson-700'
+              : 'bg-mint-100 border-mint-200 text-pine-950'
+          }`}
+        >
+          <span
+            className={`material-symbols-outlined text-[16px] shrink-0 ${
+              HOLIDAY_THEME_ENABLED ? 'text-crimson-600' : 'text-leaf-600'
+            }`}
+            aria-hidden="true"
+          >
+            {HOLIDAY_THEME_ENABLED ? 'featured_seasonal_and_gifts' : 'local_shipping'}
           </span>
-          <span>Discreet pan-India delivery · Arrives in 2–7 days</span>
+          <span>
+            {HOLIDAY_THEME_ENABLED
+              ? HOLIDAY_COUPON_CODE
+                ? `Christmas offer: apply code ${HOLIDAY_COUPON_CODE} at Razorpay checkout`
+                : 'Extra Christmas coupons apply at Razorpay checkout · 2–7 day delivery'
+              : 'Discreet pan-India delivery · Arrives in 2–7 days'}
+          </span>
         </div>
 
         {/* Cart Items */}
@@ -186,7 +204,7 @@ export const BagModal: React.FC<BagModalProps> = ({
                     )}
 
                     <div className="flex items-center justify-between gap-3 pt-1">
-                      <div className="inline-flex items-center border border-border-hairline rounded-md bg-canvas">
+                      <div className="inline-flex items-center border border-border-hairline rounded-md bg-cobalt-50">
                         <button
                           type="button"
                           disabled={isUpdating}
@@ -259,7 +277,11 @@ export const BagModal: React.FC<BagModalProps> = ({
               href={safeCheckoutUrl}
               target={checkoutTarget}
               rel="noopener noreferrer"
-              className={`w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-md bg-cobalt-600 text-white font-display text-sm font-semibold hover:bg-cobalt-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt-600 focus-visible:ring-offset-2 transition-colors whitespace-nowrap ${
+              className={`w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-md text-white font-display text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 transition-colors whitespace-nowrap ${
+                HOLIDAY_THEME_ENABLED
+                  ? 'bg-crimson-600 hover:bg-crimson-700 focus-visible:ring-crimson-600 btn-holiday-shimmer'
+                  : 'bg-cobalt-600 hover:bg-cobalt-700 focus-visible:ring-cobalt-600'
+              } ${
                 isUpdating ? 'pointer-events-none opacity-60' : ''
               }`}
             >
@@ -272,7 +294,9 @@ export const BagModal: React.FC<BagModalProps> = ({
             <button
               type="button"
               disabled
-              className="w-full inline-flex items-center justify-center px-6 py-3.5 rounded-md bg-cobalt-600 text-white font-display text-sm font-semibold opacity-40 pointer-events-none whitespace-nowrap"
+              className={`w-full inline-flex items-center justify-center px-6 py-3.5 rounded-md text-white font-display text-sm font-semibold opacity-40 pointer-events-none whitespace-nowrap ${
+                HOLIDAY_THEME_ENABLED ? 'bg-crimson-600' : 'bg-cobalt-600'
+              }`}
             >
               <span>Proceed to checkout</span>
             </button>

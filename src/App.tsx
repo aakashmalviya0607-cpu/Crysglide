@@ -21,6 +21,7 @@ import { QuickViewModal } from './components/QuickViewModal';
 import { StorefrontPage } from './pages/StorefrontPage';
 import { ProductPage } from './pages/ProductPage';
 import { PolicyPage } from './pages/PolicyPage';
+import { Snowfall } from './components/Snowfall';
 
 const CART_ID_STORAGE_KEY = 'ripkart_shopify_cart_id';
 
@@ -330,7 +331,8 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-canvas text-ink font-body">
+    <div className="min-h-screen flex flex-col bg-midnight-950 text-ink font-body relative">
+      <Snowfall />
       <Header
         view={view}
         bagCount={cart?.totalQuantity ?? 0}

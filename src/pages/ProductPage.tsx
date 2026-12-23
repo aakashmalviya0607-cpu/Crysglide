@@ -20,6 +20,11 @@ import {
   FormattedDescription,
   getShortProductSummary,
 } from '../components/FormattedDescription';
+import {
+  HOLIDAY_COUPON_CODE,
+  HOLIDAY_THEME_ENABLED,
+  getDiscountPercent,
+} from '../data/holiday';
 
 interface ProductPageProps {
   product: ShopifyProduct | null;
@@ -60,10 +65,12 @@ export const ProductPage: React.FC<ProductPageProps> = ({
 
   if (isLoadingProducts && !product) {
     return (
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 animate-pulse">
-          <div className="lg:col-span-7 aspect-[4/3] rounded-xl bg-surface-subtle" />
-          <div className="lg:col-span-5 h-96 rounded-xl bg-surface-subtle" />
+      <main className="flex-1 bg-cobalt-50">
+        <div className="max-w-7xl w-full mx-auto px-4 sm:px-8 py-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 animate-pulse">
+            <div className="lg:col-span-7 aspect-[4/3] rounded-xl bg-surface-subtle" />
+            <div className="lg:col-span-5 h-96 rounded-xl bg-surface-subtle" />
+          </div>
         </div>
       </main>
     );
@@ -71,8 +78,9 @@ export const ProductPage: React.FC<ProductPageProps> = ({
 
   if (!product) {
     return (
-      <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-8 py-16">
-        <div className="bg-surface border border-border-hairline rounded-xl p-10 flex flex-col items-center text-center gap-4">
+      <main className="flex-1 bg-cobalt-50">
+        <div className="max-w-3xl w-full mx-auto px-4 sm:px-8 py-16">
+          <div className="bg-surface border border-border-hairline rounded-xl p-10 flex flex-col items-center text-center gap-4">
           <span className="material-symbols-outlined text-[36px] text-pine-800" aria-hidden="true">
             inventory_2
           </span>
@@ -90,6 +98,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
             Back to shop
           </button>
         </div>
+        </div>
       </main>
     );
   }
@@ -102,6 +111,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
   const activePrice = activeVariant?.price ?? product.priceRange.minVariantPrice;
   const activeCompareAt = activeVariant?.compareAtPrice ?? null;
   const savings = getSavingsAmount(activePrice, activeCompareAt);
+  const discountPercent = getDiscountPercent(activePrice, activeCompareAt);
   const isAvailable = activeVariant ? activeVariant.availableForSale : product.availableForSale;
   const shortSummary = useMemo(
     () => getShortProductSummary(product.description, 175),
@@ -137,7 +147,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
   };
 
   return (
-    <main className="flex-1">
+    <main className="flex-1 bg-cobalt-50">
       {/* Breadcrumb */}
       <div className="max-w-7xl mx-auto px-4 sm:px-8 pt-6">
         <nav
@@ -255,8 +265,15 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                     <span className="font-mono text-base text-ink-subtle line-through tabular-nums">
                       {formatMoney(activeCompareAt)}
                     </span>
-                    <span className="text-xs font-semibold text-coral-600">
+                    <span
+                      className={`text-xs font-semibold px-2 py-0.5 rounded-md ${
+                        HOLIDAY_THEME_ENABLED
+                          ? 'bg-crimson-100 text-crimson-700'
+                          : 'bg-coral-100 text-coral-600'
+                      }`}
+                    >
                       Save {formatMoney(savings)}
+                      {discountPercent !== null ? ` · ${discountPercent}% OFF` : ''}
                     </span>
                   </>
                 )}
@@ -264,6 +281,21 @@ export const ProductPage: React.FC<ProductPageProps> = ({
               <p className="text-xs text-ink-subtle">
                 Inclusive of all taxes · Free pan-India delivery included
               </p>
+              {HOLIDAY_THEME_ENABLED && (
+                <div className="mt-1 rounded-lg bg-gold-100 border border-gold-400/60 px-3.5 py-2.5 flex items-center gap-2 text-xs font-medium text-pine-950">
+                  <span
+                    className="material-symbols-outlined text-[16px] text-crimson-600 shrink-0"
+                    aria-hidden="true"
+                  >
+                    featured_seasonal_and_gifts
+                  </span>
+                  <span>
+                    {HOLIDAY_COUPON_CODE
+                      ? `Christmas offer: apply code ${HOLIDAY_COUPON_CODE} at Razorpay checkout.`
+                      : 'Extra Christmas coupons apply securely at Razorpay checkout.'}
+                  </span>
+                </div>
+              )}
             </div>
 
             {hasRealOptions(product) && (
@@ -325,7 +357,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
 
             <div className="flex flex-col gap-3">
               <div className="flex items-stretch gap-3">
-                <div className="inline-flex items-center border border-border-hairline rounded-md bg-canvas">
+                <div className="inline-flex items-center border border-border-hairline rounded-md bg-cobalt-50">
                   <button
                     type="button"
                     onClick={() => setSelectedQty((q) => Math.max(1, q - 1))}
@@ -351,7 +383,11 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                   type="button"
                   disabled={!isAvailable || !activeVariant || isUpdatingCart}
                   onClick={handleAddToCart}
-                  className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md bg-cobalt-600 text-white font-display text-sm font-semibold hover:bg-cobalt-700 disabled:opacity-50 disabled:pointer-events-none transition-colors whitespace-nowrap"
+                  className={`flex-1 inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md text-white font-display text-sm font-semibold disabled:opacity-50 disabled:pointer-events-none transition-colors whitespace-nowrap ${
+                    HOLIDAY_THEME_ENABLED
+                      ? 'bg-crimson-600 hover:bg-crimson-700 btn-holiday-shimmer'
+                      : 'bg-cobalt-600 hover:bg-cobalt-700'
+                  }`}
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     shopping_bag
@@ -454,7 +490,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                       .getElementById('how-to-use')
                       ?.scrollIntoView({ behavior: 'smooth' });
                   }}
-                  className="py-2 px-3 rounded-md text-ink-muted hover:bg-canvas hover:text-pine-950 font-medium transition-colors"
+                  className="py-2 px-3 rounded-md text-ink-muted hover:bg-cobalt-50 hover:text-pine-950 font-medium transition-colors"
                 >
                   How to use &amp; care
                 </a>
@@ -466,7 +502,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                       .getElementById('safety-notes')
                       ?.scrollIntoView({ behavior: 'smooth' });
                   }}
-                  className="py-2 px-3 rounded-md text-ink-muted hover:bg-canvas hover:text-pine-950 font-medium transition-colors"
+                  className="py-2 px-3 rounded-md text-ink-muted hover:bg-cobalt-50 hover:text-pine-950 font-medium transition-colors"
                 >
                   Before your first glide
                 </a>
@@ -478,7 +514,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                       .getElementById('faq')
                       ?.scrollIntoView({ behavior: 'smooth' });
                   }}
-                  className="py-2 px-3 rounded-md text-ink-muted hover:bg-canvas hover:text-pine-950 font-medium transition-colors"
+                  className="py-2 px-3 rounded-md text-ink-muted hover:bg-cobalt-50 hover:text-pine-950 font-medium transition-colors"
                 >
                   Frequently asked questions
                 </a>
@@ -587,11 +623,28 @@ export const ProductPage: React.FC<ProductPageProps> = ({
       </section>
 
       {/* Hairline FAQ Accordion */}
-      <section id="faq" className="py-16 lg:py-20 bg-canvas">
+      <section
+        id="faq"
+        className={`py-16 lg:py-20 ${
+          HOLIDAY_THEME_ENABLED
+            ? 'bg-gradient-to-b from-midnight-900 to-midnight-950 border-t border-gold-400/15'
+            : 'bg-cobalt-50'
+        }`}
+      >
         <div className="max-w-4xl mx-auto px-4 sm:px-8 flex flex-col gap-8">
           <div className="flex flex-col gap-2">
-            <span className="text-xs font-semibold text-cobalt-600 tracking-wide">Answers</span>
-            <h2 className="font-display text-3xl font-semibold tracking-[-0.02em] text-pine-950">
+            <span
+              className={`text-xs font-semibold tracking-wide ${
+                HOLIDAY_THEME_ENABLED ? 'text-gold-300' : 'text-cobalt-600'
+              }`}
+            >
+              Answers
+            </span>
+            <h2
+              className={`font-display text-3xl font-semibold tracking-[-0.02em] ${
+                HOLIDAY_THEME_ENABLED ? 'text-white' : 'text-pine-950'
+              }`}
+            >
               Frequently asked questions
             </h2>
           </div>

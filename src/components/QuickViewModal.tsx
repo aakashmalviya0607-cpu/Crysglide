@@ -6,6 +6,7 @@ import {
   ShopifyVariant,
 } from '../lib/shopify';
 import { getShortProductSummary } from './FormattedDescription';
+import { getDiscountPercent, HOLIDAY_THEME_ENABLED } from '../data/holiday';
 
 interface QuickViewModalProps {
   isOpen: boolean;
@@ -40,6 +41,7 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
   const activePrice = selectedVariant?.price ?? product?.priceRange.minVariantPrice;
   const activeCompareAt = selectedVariant?.compareAtPrice;
   const savings = activePrice ? getSavingsAmount(activePrice, activeCompareAt) : null;
+  const discountPct = activePrice ? getDiscountPercent(activePrice, activeCompareAt) : null;
   const isAvailable = selectedVariant
     ? selectedVariant.availableForSale
     : Boolean(product?.availableForSale);
@@ -90,8 +92,9 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
                     <span className="font-mono text-sm text-ink-subtle line-through tabular-nums">
                       {formatMoney(activeCompareAt)}
                     </span>
-                    <span className="text-xs font-medium text-coral-600">
+                    <span className="text-xs font-semibold text-crimson-600">
                       Save {formatMoney(savings)}
+                      {discountPct ? ` · ${discountPct}% OFF` : ''}
                     </span>
                   </>
                 )}
@@ -151,7 +154,11 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
               type="button"
               disabled={!isAvailable || isAdding}
               onClick={onAddAndOpenBag}
-              className="px-6 py-2.5 rounded-md bg-cobalt-600 text-white text-sm font-semibold hover:bg-cobalt-700 disabled:opacity-50 disabled:pointer-events-none transition-colors"
+              className={`px-6 py-2.5 rounded-md text-white text-sm font-semibold disabled:opacity-50 disabled:pointer-events-none transition-colors ${
+                HOLIDAY_THEME_ENABLED
+                  ? 'bg-crimson-600 hover:bg-crimson-700 btn-holiday-shimmer'
+                  : 'bg-cobalt-600 hover:bg-cobalt-700'
+              }`}
             >
               {!isAvailable ? 'Sold out' : isAdding ? 'Adding…' : 'Add to bag'}
             </button>

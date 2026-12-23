@@ -18,7 +18,7 @@ export const Footer: React.FC<FooterProps> = ({ view, onNavigate, onOpenPolicy }
     'text-sm text-white/75 hover:text-mint-200 transition-colors duration-150 text-left';
 
   return (
-    <footer className="bg-gradient-to-br from-pine-950 via-pine-900 to-cobalt-700 text-white border-t border-white/10">
+    <footer className="bg-gradient-to-br from-midnight-950 via-midnight-900 to-midnight-800 text-white border-t border-gold-400/25">
       <div className="max-w-7xl mx-auto px-4 sm:px-8 py-14 flex flex-col gap-12">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
           {/* Brand Column */}

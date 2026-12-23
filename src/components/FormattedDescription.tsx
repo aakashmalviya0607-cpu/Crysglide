@@ -373,7 +373,7 @@ export const FormattedDescription: React.FC<FormattedDescriptionProps> = ({
           return (
             <ul
               key={index}
-              className="rounded-xl bg-canvas border border-border-hairline p-5 sm:p-6 flex flex-col gap-3.5"
+              className="rounded-xl bg-cobalt-50 border border-cobalt-100 p-5 sm:p-6 flex flex-col gap-3.5"
             >
               {block.items.map((itemRuns, itemIdx) => {
                 const plain = runsToPlainText(itemRuns);

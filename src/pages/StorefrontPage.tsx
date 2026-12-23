@@ -24,6 +24,14 @@ import {
 } from '../lib/shopify';
 import { ResilientImage } from '../components/ResilientImage';
 import { getShortProductSummary } from '../components/FormattedDescription';
+import { SantaSleigh } from '../components/SantaSleigh';
+import { HolidayCountdown } from '../components/HolidayCountdown';
+import {
+  HOLIDAY_COUPON_CODE,
+  HOLIDAY_IMAGES,
+  HOLIDAY_THEME_ENABLED,
+  getDiscountPercent,
+} from '../data/holiday';
 
 interface StorefrontPageProps {
   configStatus: ShopifyConfigStatus;
@@ -142,6 +150,9 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
   const featuredPrice = featuredVariant?.price ?? featuredProduct?.priceRange.minVariantPrice ?? null;
   const featuredCompareAt = featuredVariant?.compareAtPrice ?? null;
   const featuredSavings = featuredPrice ? getSavingsAmount(featuredPrice, featuredCompareAt) : null;
+  const featuredDiscountPct = featuredPrice
+    ? getDiscountPercent(featuredPrice, featuredCompareAt)
+    : null;
   const featuredAvailable = featuredVariant
     ? featuredVariant.availableForSale
     : Boolean(featuredProduct?.availableForSale);
@@ -202,20 +213,58 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
 
   return (
     <main id="top" className="flex-1">
-      {/* 1. Vibrant Sky-to-Mint Editorial Hero */}
-      <section className="relative bg-gradient-to-br from-cobalt-100/80 via-canvas to-mint-100/75 border-b border-border-hairline overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 py-12 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
-          <div className="lg:col-span-6 flex flex-col justify-between gap-10">
-            <div className="flex flex-col gap-6 pt-2">
-              <h1 className="font-display text-[clamp(2.5rem,5vw,4.25rem)] font-bold leading-[1.04] tracking-[-0.03em] text-pine-950 text-balance">
+      {/* 1. Christmas Night Sky Hero */}
+      <section className="relative bg-midnight-950 border-b border-gold-400/20 overflow-hidden">
+        {HOLIDAY_THEME_ENABLED && (
+          <>
+            <img
+              src={HOLIDAY_IMAGES.nightSky.src}
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 w-full h-full object-cover object-center opacity-55"
+            />
+            <div
+              className="absolute inset-0 bg-gradient-to-r from-midnight-950/92 via-midnight-900/78 to-midnight-950/70"
+              aria-hidden="true"
+            />
+            <div
+              className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-midnight-950 to-transparent"
+              aria-hidden="true"
+            />
+            <SantaSleigh />
+          </>
+        )}
+
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-12 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
+          <div className="lg:col-span-6 flex flex-col justify-between gap-8">
+            <div className="flex flex-col gap-5 pt-2">
+              {HOLIDAY_THEME_ENABLED && (
+                <div className="flex items-center gap-2 text-xs font-semibold tracking-wider uppercase text-gold-300">
+                  <span
+                    className="material-symbols-outlined text-[16px] text-gold-400 animate-twinkle"
+                    aria-hidden="true"
+                  >
+                    auto_awesome
+                  </span>
+                  <span>Christmas Night Sale</span>
+                </div>
+              )}
+
+              <h1 className="font-display text-[clamp(2.5rem,5vw,4.25rem)] font-bold leading-[1.04] tracking-[-0.03em] text-white text-balance">
                 Smooth skin, zero blades, zero salon bills.
               </h1>
 
-              <p className="text-base sm:text-lg text-ink-muted leading-relaxed max-w-lg text-pretty">
+              <p className="text-base sm:text-lg text-white/80 leading-relaxed max-w-lg text-pretty">
                 Meet Crysglide by Ripkart—a reusable crystal-textured pad made for fine arm and leg
                 hair on dry skin. No sharp blades, no messy foam, and discreet delivery right to
                 your doorstep.
               </p>
+
+              {HOLIDAY_THEME_ENABLED && (
+                <div className="pt-1">
+                  <HolidayCountdown />
+                </div>
+              )}
 
               <div className="flex flex-wrap items-center gap-4 pt-1">
                 <a
@@ -224,12 +273,16 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                     e.preventDefault();
                     onNavigate('storefront', 'products');
                   }}
-                  className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-md bg-cobalt-600 text-white font-display text-sm font-semibold hover:bg-cobalt-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt-600 focus-visible:ring-offset-2 transition-colors duration-150 whitespace-nowrap"
+                  className={`inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-md text-white font-display text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-midnight-950 transition-colors duration-150 whitespace-nowrap ${
+                    HOLIDAY_THEME_ENABLED
+                      ? 'bg-crimson-600 hover:bg-crimson-700 focus-visible:ring-gold-400 btn-holiday-shimmer shadow-lg shadow-crimson-700/35'
+                      : 'bg-cobalt-600 hover:bg-cobalt-700 focus-visible:ring-cobalt-500'
+                  }`}
                 >
                   <span>
                     {featuredProduct && featuredPrice
-                      ? `Shop now · ${formatMoney(featuredPrice)}`
-                      : 'Explore the collection'}
+                      ? `Shop Christmas Sale · ${formatMoney(featuredPrice)}`
+                      : 'Explore Christmas Sale'}
                   </span>
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     arrow_forward
@@ -242,7 +295,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                     e.preventDefault();
                     onNavigate('storefront', 'fit-check');
                   }}
-                  className="inline-flex items-center justify-center gap-1.5 px-5 py-3.5 rounded-md bg-surface text-pine-950 border border-border-strong font-display text-sm font-semibold hover:bg-cobalt-50 hover:border-cobalt-600 transition-colors whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-1.5 px-5 py-3.5 rounded-md bg-white/10 text-white border border-gold-400/40 backdrop-blur-sm font-display text-sm font-semibold hover:bg-white/20 hover:border-gold-300 transition-colors whitespace-nowrap"
                 >
                   <span>Check where to use</span>
                 </a>
@@ -250,36 +303,36 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
             </div>
 
             {/* Grounded Factual Highlight Strip */}
-            <div className="pt-6 border-t border-pine-950/10 grid grid-cols-2 sm:grid-cols-4 gap-5">
+            <div className="pt-6 border-t border-white/15 grid grid-cols-2 sm:grid-cols-4 gap-5">
               <div className="flex flex-col gap-1">
-                <span className="font-mono text-sm sm:text-base font-semibold text-cobalt-700">
+                <span className="font-mono text-sm sm:text-base font-semibold text-gold-300">
                   0 blades
                 </span>
-                <span className="text-xs text-ink-muted leading-snug">
+                <span className="text-xs text-white/75 leading-snug">
                   No sharp edges or nicks
                 </span>
               </div>
               <div className="flex flex-col gap-1">
-                <span className="font-mono text-sm sm:text-base font-semibold text-amber-700">
+                <span className="font-mono text-sm sm:text-base font-semibold text-mint-200">
                   Dry skin
                 </span>
-                <span className="text-xs text-ink-muted leading-snug">
+                <span className="text-xs text-white/75 leading-snug">
                   No water or cream needed
                 </span>
               </div>
               <div className="flex flex-col gap-1">
-                <span className="font-mono text-sm sm:text-base font-semibold text-leaf-700">
+                <span className="font-mono text-sm sm:text-base font-semibold text-cobalt-100">
                   Razorpay
                 </span>
-                <span className="text-xs text-ink-muted leading-snug">
+                <span className="text-xs text-white/75 leading-snug">
                   UPI, cards &amp; COD
                 </span>
               </div>
               <div className="flex flex-col gap-1">
-                <span className="font-mono text-sm sm:text-base font-semibold text-coral-600 tabular-nums">
+                <span className="font-mono text-sm sm:text-base font-semibold text-coral-100 tabular-nums">
                   2–7 days
                 </span>
-                <span className="text-xs text-ink-muted leading-snug">
+                <span className="text-xs text-white/75 leading-snug">
                   Discreet delivery
                 </span>
               </div>
@@ -288,16 +341,32 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
 
           {/* Real Product Hero Photography */}
           <div className="lg:col-span-6 flex">
-            <div className="relative w-full rounded-xl overflow-hidden bg-surface border border-border-hairline shadow-lg min-h-[340px] lg:min-h-[490px]">
+            <div
+              className={`relative w-full rounded-xl overflow-hidden bg-midnight-900 border shadow-2xl min-h-[340px] lg:min-h-[490px] ${
+                HOLIDAY_THEME_ENABLED
+                  ? 'border-gold-400/45 animate-hero-float shadow-midnight-950/60'
+                  : 'border-border-hairline'
+              }`}
+            >
               <ResilientImage
                 src={HERO_IMAGE.src}
                 alt={HERO_IMAGE.alt}
                 fallbackLabel={HERO_IMAGE.fallbackLabel}
                 className="w-full h-full object-cover"
               />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-pine-950/90 via-cobalt-700/45 to-transparent p-6 sm:p-7 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+              {HOLIDAY_THEME_ENABLED && featuredDiscountPct !== null && (
+                <div className="absolute top-4 right-4 rounded-lg bg-crimson-600 text-white border border-gold-300/60 px-3.5 py-2 shadow-lg flex flex-col items-end leading-none">
+                  <span className="font-mono text-lg font-bold tabular-nums">
+                    {featuredDiscountPct}% OFF
+                  </span>
+                  <span className="text-[10px] font-medium uppercase tracking-wider text-gold-100 mt-1">
+                    Festive Price
+                  </span>
+                </div>
+              )}
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-midnight-950/92 via-midnight-900/55 to-transparent p-6 sm:p-7 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
                 <div className="flex flex-col gap-1">
-                  <span className="text-xs font-medium text-mint-200">
+                  <span className="text-xs font-medium text-gold-300">
                     Crystal-textured surface
                   </span>
                   <span className="font-display text-lg font-semibold text-white">
@@ -348,15 +417,112 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
         </div>
       </section>
 
+      {/* 2.5 Christmas Gift & Offer Banner */}
+      {HOLIDAY_THEME_ENABLED && (
+        <section className="bg-midnight-950 border-b border-gold-400/20 py-10 lg:py-14">
+          <div className="max-w-7xl mx-auto px-4 sm:px-8">
+            <div className="relative rounded-2xl overflow-hidden border border-gold-400/35 bg-gradient-to-br from-midnight-900 via-midnight-800 to-pine-950 shadow-2xl grid grid-cols-1 lg:grid-cols-12 items-stretch">
+              <div className="lg:col-span-5 relative min-h-[220px] lg:min-h-[280px]">
+                <img
+                  src={HOLIDAY_IMAGES.giftLights.src}
+                  alt={HOLIDAY_IMAGES.giftLights.alt}
+                  className="w-full h-full object-cover"
+                />
+                <div
+                  className="absolute inset-0 bg-gradient-to-t lg:bg-gradient-to-r from-transparent via-transparent to-midnight-900/90"
+                  aria-hidden="true"
+                />
+              </div>
+
+              <div className="lg:col-span-7 p-7 sm:p-10 flex flex-col justify-center gap-5">
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-gold-300">
+                  <span
+                    className="material-symbols-outlined text-[16px] text-gold-400"
+                    aria-hidden="true"
+                  >
+                    featured_seasonal_and_gifts
+                  </span>
+                  <span>Holiday Gift Event</span>
+                </div>
+
+                <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-white text-balance">
+                  Celebrate Christmas night with festive savings on Crysglide.
+                </h2>
+
+                <div className="flex flex-wrap items-baseline gap-3">
+                  {featuredPrice && (
+                    <span className="font-mono text-3xl font-bold text-gold-300 tabular-nums">
+                      {formatMoney(featuredPrice)}
+                    </span>
+                  )}
+                  {featuredSavings && featuredCompareAt && (
+                    <>
+                      <span className="font-mono text-lg text-white/55 line-through tabular-nums">
+                        {formatMoney(featuredCompareAt)}
+                      </span>
+                      <span className="text-xs font-bold uppercase tracking-wide px-2.5 py-1 rounded-md bg-crimson-600 text-white">
+                        Save {formatMoney(featuredSavings)}
+                        {featuredDiscountPct !== null ? ` · ${featuredDiscountPct}% OFF` : ''}
+                      </span>
+                    </>
+                  )}
+                </div>
+
+                <p className="text-sm text-white/80 leading-relaxed max-w-xl">
+                  {HOLIDAY_COUPON_CODE
+                    ? `Use coupon code ${HOLIDAY_COUPON_CODE} at Razorpay checkout for your extra Christmas discount. Discreet 2–7 day delivery across India.`
+                    : 'Extra Christmas coupon offers apply securely at Razorpay checkout—with UPI, cards, and COD available plus discreet 2–7 day delivery across India.'}
+                </p>
+
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <a
+                    href="#products"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onNavigate('storefront', 'products');
+                    }}
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md bg-crimson-600 hover:bg-crimson-700 text-white font-display text-sm font-semibold btn-holiday-shimmer transition-colors whitespace-nowrap"
+                  >
+                    <span>Claim Christmas Offer</span>
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                      arrow_forward
+                    </span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* 3. Flagship Collection Showcase */}
-      <section id="products" className="py-16 lg:py-24 bg-canvas">
+      <section
+        id="products"
+        className={`py-16 lg:py-24 ${
+          HOLIDAY_THEME_ENABLED
+            ? 'bg-gradient-to-b from-midnight-900 to-midnight-950 border-b border-gold-400/15'
+            : 'bg-cobalt-50'
+        }`}
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-8 flex flex-col gap-12">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-border-hairline">
+          <div
+            className={`flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b ${
+              HOLIDAY_THEME_ENABLED ? 'border-white/15' : 'border-border-hairline'
+            }`}
+          >
             <div className="flex flex-col gap-2 max-w-2xl">
-              <span className="text-xs font-semibold text-cobalt-600 tracking-wide">
-                Featured essential
+              <span
+                className={`text-xs font-semibold tracking-wide ${
+                  HOLIDAY_THEME_ENABLED ? 'text-gold-300' : 'text-cobalt-600'
+                }`}
+              >
+                {HOLIDAY_THEME_ENABLED ? 'Christmas featured essential' : 'Featured essential'}
               </span>
-              <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.02em] text-pine-950 text-balance">
+              <h2
+                className={`font-display text-3xl sm:text-4xl font-semibold tracking-[-0.02em] text-balance ${
+                  HOLIDAY_THEME_ENABLED ? 'text-white' : 'text-pine-950'
+                }`}
+              >
                 {featuredProduct ? featuredProduct.title : 'Crafted for simple dry-skin grooming'}
               </h2>
             </div>
@@ -366,7 +532,11 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenProduct(featuredProduct.handle)}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-cobalt-600 hover:text-pine-950 underline underline-offset-8 decoration-cobalt-600/40 hover:decoration-pine-950 transition-colors whitespace-nowrap"
+                  className={`inline-flex items-center gap-1.5 text-sm font-semibold underline underline-offset-8 transition-colors whitespace-nowrap ${
+                    HOLIDAY_THEME_ENABLED
+                      ? 'text-gold-300 hover:text-white decoration-gold-300/40 hover:decoration-white'
+                      : 'text-cobalt-600 hover:text-pine-950 decoration-cobalt-600/40 hover:decoration-pine-950'
+                  }`}
                 >
                   <span>Full product page</span>
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -540,8 +710,15 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                         <span className="font-mono text-base text-ink-subtle line-through tabular-nums">
                           {formatMoney(featuredCompareAt)}
                         </span>
-                        <span className="text-xs font-semibold text-coral-600">
+                        <span
+                          className={`text-xs font-semibold px-2 py-0.5 rounded-md ${
+                            HOLIDAY_THEME_ENABLED
+                              ? 'bg-crimson-100 text-crimson-700'
+                              : 'bg-coral-100 text-coral-600'
+                          }`}
+                        >
                           Save {formatMoney(featuredSavings)}
+                          {featuredDiscountPct !== null ? ` · ${featuredDiscountPct}% OFF` : ''}
                         </span>
                       </>
                     )}
@@ -549,6 +726,21 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                   <p className="text-xs text-ink-subtle">
                     Discreet pan-India shipping in 2–7 days
                   </p>
+                  {HOLIDAY_THEME_ENABLED && (
+                    <div className="rounded-lg bg-gold-100 border border-gold-400/60 px-3 py-2 flex items-center gap-2 text-xs font-medium text-pine-950">
+                      <span
+                        className="material-symbols-outlined text-[15px] text-crimson-600 shrink-0"
+                        aria-hidden="true"
+                      >
+                        local_offer
+                      </span>
+                      <span>
+                        {HOLIDAY_COUPON_CODE
+                          ? `Apply ${HOLIDAY_COUPON_CODE} at Razorpay checkout`
+                          : 'Apply your Christmas coupon at Razorpay checkout'}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {featuredProduct.description && (
@@ -598,7 +790,11 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                     type="button"
                     disabled={!featuredAvailable || !featuredVariant || isUpdatingCart}
                     onClick={handleAddFeatured}
-                    className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-md bg-cobalt-600 text-white font-display text-sm font-semibold hover:bg-cobalt-700 disabled:opacity-50 disabled:pointer-events-none transition-colors duration-150 whitespace-nowrap"
+                    className={`w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-md text-white font-display text-sm font-semibold disabled:opacity-50 disabled:pointer-events-none transition-colors duration-150 whitespace-nowrap ${
+                      HOLIDAY_THEME_ENABLED
+                        ? 'bg-crimson-600 hover:bg-crimson-700 btn-holiday-shimmer'
+                        : 'bg-cobalt-600 hover:bg-cobalt-700'
+                    }`}
                   >
                     <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                       shopping_bag
@@ -657,14 +853,25 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
 
           {/* Additional Catalog Grid (shown only when >1 product is published) */}
           {additionalProducts.length > 0 && (
-            <div className="flex flex-col gap-6 pt-8 border-t border-border-hairline">
-              <h3 className="font-display text-2xl font-semibold text-pine-950">More from Ripkart</h3>
+            <div
+              className={`flex flex-col gap-6 pt-8 border-t ${
+                HOLIDAY_THEME_ENABLED ? 'border-white/15' : 'border-border-hairline'
+              }`}
+            >
+              <h3
+                className={`font-display text-2xl font-semibold ${
+                  HOLIDAY_THEME_ENABLED ? 'text-white' : 'text-pine-950'
+                }`}
+              >
+                More from Ripkart
+              </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 items-stretch">
                 {additionalProducts.map((product) => {
                   const firstImg = product.images[0];
                   const minPrice = product.priceRange.minVariantPrice;
                   const compareMin = product.compareAtPriceRange.minVariantPrice;
                   const hasDiscount = Number(compareMin?.amount ?? 0) > Number(minPrice.amount);
+                  const discountPct = getDiscountPercent(minPrice, compareMin);
 
                   return (
                     <article
@@ -705,14 +912,21 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                           <h4 className="font-display text-base font-semibold text-ink">
                             {product.title}
                           </h4>
-                          <div className="flex items-baseline gap-2 pt-2 mt-auto">
+                          <div className="flex flex-wrap items-baseline gap-2 pt-2 mt-auto">
                             <span className="font-mono text-sm font-semibold text-pine-950 tabular-nums">
                               {formatMoney(minPrice)}
                             </span>
                             {hasDiscount && (
-                              <span className="font-mono text-xs text-ink-subtle line-through tabular-nums">
-                                {formatMoney(compareMin)}
-                              </span>
+                              <>
+                                <span className="font-mono text-xs text-ink-subtle line-through tabular-nums">
+                                  {formatMoney(compareMin)}
+                                </span>
+                                {discountPct !== null && (
+                                  <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-crimson-100 text-crimson-700">
+                                    {discountPct}% OFF
+                                  </span>
+                                )}
+                              </>
                             )}
                           </div>
                         </div>
@@ -723,7 +937,11 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                           type="button"
                           disabled={!product.availableForSale || isUpdatingCart}
                           onClick={() => handleAddGridProduct(product)}
-                          className="flex-1 px-4 py-2.5 rounded-md bg-cobalt-600 text-white text-xs font-semibold hover:bg-cobalt-700 disabled:opacity-50 disabled:pointer-events-none transition-colors whitespace-nowrap"
+                          className={`flex-1 px-4 py-2.5 rounded-md text-white text-xs font-semibold disabled:opacity-50 disabled:pointer-events-none transition-colors whitespace-nowrap ${
+                            HOLIDAY_THEME_ENABLED
+                              ? 'bg-crimson-600 hover:bg-crimson-700 btn-holiday-shimmer'
+                              : 'bg-cobalt-600 hover:bg-cobalt-700'
+                          }`}
                         >
                           {!product.availableForSale
                             ? 'Sold out'
@@ -956,7 +1174,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                   setActiveRitualIdx((prev) => (prev === 0 ? RITUAL_STEPS.length - 1 : prev - 1))
                 }
                 aria-label="Previous step"
-                className="inline-flex items-center justify-center w-10 h-10 rounded-md border border-border-hairline bg-canvas text-pine-950 hover:border-cobalt-600 transition-colors"
+                className="inline-flex items-center justify-center w-10 h-10 rounded-md border border-border-hairline bg-cobalt-50 text-pine-950 hover:border-cobalt-600 transition-colors"
               >
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                   arrow_back
@@ -991,7 +1209,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                     className={`text-left p-5 rounded-xl border transition-all flex items-start gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt-600 ${
                       isActive
                         ? style.activeBtn
-                        : 'bg-canvas border-border-hairline hover:border-border-strong'
+                        : 'bg-cobalt-50 border-border-hairline hover:border-border-strong'
                     }`}
                   >
                     <span
@@ -1138,7 +1356,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                     className={`w-6 h-6 rounded-md border flex items-center justify-center shrink-0 mt-0.5 transition-colors ${
                       checked
                         ? 'bg-leaf-600 border-leaf-600 text-white'
-                        : 'bg-canvas border-border-strong text-transparent'
+                        : 'bg-surface border-border-strong text-transparent'
                     }`}
                     aria-hidden="true"
                   >
@@ -1209,12 +1427,29 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
       </section>
 
       {/* 9. Filterable FAQ Accordion */}
-      <section id="faq" className="py-16 lg:py-24 bg-canvas">
+      <section
+        id="faq"
+        className={`py-16 lg:py-24 ${
+          HOLIDAY_THEME_ENABLED
+            ? 'bg-gradient-to-b from-midnight-900 to-midnight-950 border-t border-gold-400/15'
+            : 'bg-cobalt-50'
+        }`}
+      >
         <div className="max-w-4xl mx-auto px-4 sm:px-8 flex flex-col gap-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="flex flex-col gap-2">
-              <span className="text-xs font-semibold text-cobalt-600 tracking-wide">Answers</span>
-              <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.02em] text-pine-950">
+              <span
+                className={`text-xs font-semibold tracking-wide ${
+                  HOLIDAY_THEME_ENABLED ? 'text-gold-300' : 'text-cobalt-600'
+                }`}
+              >
+                Answers
+              </span>
+              <h2
+                className={`font-display text-3xl sm:text-4xl font-semibold tracking-[-0.02em] ${
+                  HOLIDAY_THEME_ENABLED ? 'text-white' : 'text-pine-950'
+                }`}
+              >
                 Frequently asked questions
               </h2>
             </div>
@@ -1230,7 +1465,9 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                     aria-pressed={active}
                     className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
                       active
-                        ? 'bg-cobalt-600 text-white'
+                        ? HOLIDAY_THEME_ENABLED
+                          ? 'bg-crimson-600 text-white'
+                          : 'bg-cobalt-600 text-white'
                         : 'text-ink-muted hover:text-pine-950'
                     }`}
                   >
