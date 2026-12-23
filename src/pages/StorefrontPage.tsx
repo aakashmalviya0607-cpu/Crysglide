@@ -256,8 +256,8 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
 
               <p className="text-base sm:text-lg text-white/80 leading-relaxed max-w-lg text-pretty">
                 Meet Crysglide by Ripkart—a reusable crystal-textured pad made for fine arm and leg
-                hair on dry skin. No sharp blades, no messy foam, and discreet delivery right to
-                your doorstep.
+                hair. Simply apply a little water to your skin before rubbing—no sharp blades, no
+                messy foam, and discreet delivery right to your doorstep.
               </p>
 
               {HOLIDAY_THEME_ENABLED && (
@@ -314,10 +314,10 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
               </div>
               <div className="flex flex-col gap-1">
                 <span className="font-mono text-sm sm:text-base font-semibold text-mint-200">
-                  Dry skin
+                  Add water
                 </span>
                 <span className="text-xs text-white/75 leading-snug">
-                  No water or cream needed
+                  Dampen skin before rubbing
                 </span>
               </div>
               <div className="flex flex-col gap-1">
@@ -370,7 +370,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                     Crystal-textured surface
                   </span>
                   <span className="font-display text-lg font-semibold text-white">
-                    Gentle dry-skin glide for arms &amp; legs.
+                    Gentle water-prepped glide for arms &amp; legs.
                   </span>
                 </div>
                 <span className="text-xs font-medium text-white/95 whitespace-nowrap shrink-0">
@@ -523,7 +523,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                   HOLIDAY_THEME_ENABLED ? 'text-white' : 'text-pine-950'
                 }`}
               >
-                {featuredProduct ? featuredProduct.title : 'Crafted for simple dry-skin grooming'}
+                {featuredProduct ? featuredProduct.title : 'Crafted for simple, gentle grooming'}
               </h2>
             </div>
 
@@ -1107,8 +1107,8 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
               </h2>
             </div>
             <p className="text-sm text-white/80 max-w-sm leading-relaxed">
-              An honest look at how a reusable dry-skin crystal pad differs from everyday grooming
-              options.
+              An honest look at how a reusable crystal pad used with a little water differs from
+              everyday grooming options.
             </p>
           </div>
 
@@ -1154,7 +1154,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
         </div>
       </section>
 
-      {/* 6. Interactive 3-Step Dry-Skin Ritual */}
+      {/* 6. Interactive 3-Step Water-Prep Ritual */}
       <section id="how-it-works" className="py-16 lg:py-24 bg-surface border-b border-border-hairline">
         <div className="max-w-7xl mx-auto px-4 sm:px-8 flex flex-col gap-12">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -1163,7 +1163,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                 The 3-step ritual
               </span>
               <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.02em] text-pine-950 text-balance">
-                Simple, dry, and ready in minutes.
+                Just a little water, ready in minutes.
               </h2>
             </div>
 
@@ -1319,7 +1319,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
               </div>
               <p className="text-xs text-ink-muted leading-relaxed">
                 {allChecked
-                  ? 'Remember to stop right away if any irritation occurs. Keep the pad clean and dry afterwards.'
+                  ? 'Remember to stop right away if any irritation occurs. Rinse the pad clean with water afterwards.'
                   : 'Check off all 5 reminders to confirm your skin is prepped safely.'}
               </p>
               {checkedCount > 0 && (
@@ -1397,8 +1397,8 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
               <p className="text-base text-ink-muted leading-relaxed max-w-prose">
                 Ripkart started with one straightforward idea: everyday grooming for fine arm and
                 leg hair should not require sharp disposable blades, smelly creams, or messy wax
-                sessions. We keep things transparent—clear dry-skin instructions, honest limits, and
-                discreet shipping across India.
+                sessions. We keep things transparent—clear water-prep instructions, honest limits,
+                and discreet shipping across India.
               </p>
             </div>
 
@@ -1406,13 +1406,13 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
               <div className="rounded-xl bg-cobalt-50 border border-cobalt-100 p-4 flex flex-col gap-1.5">
                 <h3 className="font-display text-sm font-semibold text-cobalt-700">No sharp blades</h3>
                 <p className="text-xs text-ink-muted leading-relaxed">
-                  Smooths fine hair using a crystal-textured dry surface.
+                  Smooths fine hair gently after applying a little clean water.
                 </p>
               </div>
               <div className="rounded-xl bg-mint-100 border border-mint-200 p-4 flex flex-col gap-1.5">
                 <h3 className="font-display text-sm font-semibold text-leaf-700">Easy to keep clean</h3>
                 <p className="text-xs text-ink-muted leading-relaxed">
-                  Wipe off residue and store dry between uses—no refills.
+                  Rinse off residue with water between uses—no refills needed.
                 </p>
               </div>
               <div className="rounded-xl bg-amber-50 border border-amber-100 p-4 flex flex-col gap-1.5">

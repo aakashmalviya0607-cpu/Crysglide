@@ -31,8 +31,8 @@ export const Footer: React.FC<FooterProps> = ({ view, onNavigate, onOpenPolicy }
               />
             </div>
             <p className="text-sm text-white/80 max-w-sm leading-relaxed">
-              Reusable crystal-textured grooming for fine arm and leg hair on dry skin. Shipped
-              discreetly across India.
+              Reusable crystal-textured grooming for fine arm and leg hair—just apply a little
+              water before rubbing. Shipped discreetly across India.
             </p>
             <p className="text-sm text-mint-200">
               Support:{' '}

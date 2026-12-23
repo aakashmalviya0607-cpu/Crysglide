@@ -391,7 +391,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
               >
                 {[
                   { label: '0 blades', sub: 'No sharp edges', tone: 'text-gold-300' },
-                  { label: 'Dry skin', sub: 'No foam or water', tone: 'text-mint-200' },
+                  { label: 'Add water', sub: 'Dampen skin first', tone: 'text-mint-200' },
                   { label: 'Razorpay', sub: 'UPI, cards & COD', tone: 'text-cobalt-100' },
                   { label: '2–7 days', sub: 'Discreet shipping', tone: 'text-coral-100' },
                 ].map((spec) => (
@@ -797,7 +797,8 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                 HOLIDAY_THEME_ENABLED ? 'text-white/75' : 'text-ink-muted'
               }`}
             >
-              Follow these simple steps for clean, dry, gentle sessions with no blades or cream.
+              Follow these simple steps—apply a little clean water first for gentle sessions with
+              no blades or cream.
             </p>
           </div>
 
