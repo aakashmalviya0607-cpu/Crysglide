@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   AppView,
   FAQ_ITEMS,
+  FIRST_GLIDE_CHECKLIST,
   HOW_TO_USE_STEPS,
   SAFETY_GUIDELINES,
   TRUST_HIGHLIGHTS,
@@ -20,8 +21,11 @@ import {
   FormattedDescription,
   getShortProductSummary,
 } from '../components/FormattedDescription';
+import { SantaSleigh } from '../components/SantaSleigh';
+import { HolidayCountdown } from '../components/HolidayCountdown';
 import {
   HOLIDAY_COUPON_CODE,
+  HOLIDAY_IMAGES,
   HOLIDAY_THEME_ENABLED,
   getDiscountPercent,
 } from '../data/holiday';
@@ -49,6 +53,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [selectedQty, setSelectedQty] = useState(1);
   const [justAdded, setJustAdded] = useState(false);
+  const [checkedSafety, setCheckedSafety] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (product) {
@@ -63,13 +68,36 @@ export const ProductPage: React.FC<ProductPageProps> = ({
     return findMatchingVariant(product, selectedOptions);
   }, [product, selectedOptions]);
 
+  const shortSummary = useMemo(
+    () => (product ? getShortProductSummary(product.description, 175) : ''),
+    [product?.description],
+  );
+
+  const checkedCount = useMemo(
+    () => FIRST_GLIDE_CHECKLIST.filter((item) => checkedSafety[item.id]).length,
+    [checkedSafety],
+  );
+  const allChecked = checkedCount === FIRST_GLIDE_CHECKLIST.length;
+
   if (isLoadingProducts && !product) {
     return (
-      <main className="flex-1 bg-cobalt-50">
-        <div className="max-w-7xl w-full mx-auto px-4 sm:px-8 py-12">
+      <main
+        className={`flex-1 ${
+          HOLIDAY_THEME_ENABLED ? 'bg-midnight-950' : 'bg-cobalt-50'
+        }`}
+      >
+        <div className="max-w-7xl w-full mx-auto px-4 sm:px-8 py-14">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 animate-pulse">
-            <div className="lg:col-span-7 aspect-[4/3] rounded-xl bg-surface-subtle" />
-            <div className="lg:col-span-5 h-96 rounded-xl bg-surface-subtle" />
+            <div
+              className={`lg:col-span-7 aspect-[4/3] rounded-2xl ${
+                HOLIDAY_THEME_ENABLED ? 'bg-midnight-800' : 'bg-surface-subtle'
+              }`}
+            />
+            <div
+              className={`lg:col-span-5 h-[480px] rounded-2xl ${
+                HOLIDAY_THEME_ENABLED ? 'bg-midnight-800' : 'bg-surface-subtle'
+              }`}
+            />
           </div>
         </div>
       </main>
@@ -78,26 +106,34 @@ export const ProductPage: React.FC<ProductPageProps> = ({
 
   if (!product) {
     return (
-      <main className="flex-1 bg-cobalt-50">
-        <div className="max-w-3xl w-full mx-auto px-4 sm:px-8 py-16">
-          <div className="bg-surface border border-border-hairline rounded-xl p-10 flex flex-col items-center text-center gap-4">
-          <span className="material-symbols-outlined text-[36px] text-pine-800" aria-hidden="true">
-            inventory_2
-          </span>
-          <h1 className="font-display text-2xl font-semibold text-ink">
-            This product is no longer available
-          </h1>
-          <p className="text-sm text-ink-muted max-w-sm">
-            It may have been sold out or removed from the catalog. Browse our other items below.
-          </p>
-          <button
-            type="button"
-            onClick={() => onNavigate('storefront', 'products')}
-            className="mt-2 px-6 py-2.5 rounded-md bg-pine-950 text-white text-sm font-semibold hover:bg-pine-800 transition-colors"
-          >
-            Back to shop
-          </button>
-        </div>
+      <main className="flex-1 bg-midnight-950">
+        <div className="max-w-3xl w-full mx-auto px-4 sm:px-8 py-20">
+          <div className="bg-surface border border-gold-400/35 rounded-2xl p-10 flex flex-col items-center text-center gap-4 shadow-2xl">
+            <span
+              className="material-symbols-outlined text-[40px] text-crimson-600"
+              aria-hidden="true"
+            >
+              inventory_2
+            </span>
+            <h1 className="font-display text-2xl font-semibold text-pine-950">
+              This product is no longer available
+            </h1>
+            <p className="text-sm text-ink-muted max-w-sm">
+              It may have been sold out or removed from the catalog. Browse our storefront to see
+              what&apos;s in stock.
+            </p>
+            <button
+              type="button"
+              onClick={() => onNavigate('storefront', 'products')}
+              className={`mt-2 px-6 py-3 rounded-md text-white text-sm font-semibold transition-colors ${
+                HOLIDAY_THEME_ENABLED
+                  ? 'bg-crimson-600 hover:bg-crimson-700 btn-holiday-shimmer'
+                  : 'bg-cobalt-600 hover:bg-cobalt-700'
+              }`}
+            >
+              Back to shop
+            </button>
+          </div>
         </div>
       </main>
     );
@@ -113,14 +149,28 @@ export const ProductPage: React.FC<ProductPageProps> = ({
   const savings = getSavingsAmount(activePrice, activeCompareAt);
   const discountPercent = getDiscountPercent(activePrice, activeCompareAt);
   const isAvailable = activeVariant ? activeVariant.availableForSale : product.availableForSale;
-  const shortSummary = useMemo(
-    () => getShortProductSummary(product.description, 175),
-    [product.description],
-  );
   const hasDescription = Boolean(
     product.descriptionHtml.trim() || product.description.trim(),
   );
   const careGuideImage = images[images.length - 1] ?? images[0] ?? null;
+
+  const displayImageIndex = activeImageIdx >= 0 ? activeImageIdx : 0;
+
+  const handlePrevImage = () => {
+    if (images.length <= 1) return;
+    setActiveImageIdx((curr) => {
+      const safe = curr >= 0 ? curr : 0;
+      return safe === 0 ? images.length - 1 : safe - 1;
+    });
+  };
+
+  const handleNextImage = () => {
+    if (images.length <= 1) return;
+    setActiveImageIdx((curr) => {
+      const safe = curr >= 0 ? curr : 0;
+      return (safe + 1) % images.length;
+    });
+  };
 
   const handleOptionSelect = (optionName: string, value: string) => {
     const next = { ...selectedOptions, [optionName]: value };
@@ -138,7 +188,15 @@ export const ProductPage: React.FC<ProductPageProps> = ({
     setJustAdded(true);
     window.setTimeout(() => {
       setJustAdded(false);
-    }, 1400);
+    }, 1600);
+  };
+
+  const toggleChecklistItem = (id: string) => {
+    setCheckedSafety((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const scrollToSection = (id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
   };
 
   const totalLinePrice = {
@@ -147,318 +205,495 @@ export const ProductPage: React.FC<ProductPageProps> = ({
   };
 
   return (
-    <main className="flex-1 bg-cobalt-50">
-      {/* Breadcrumb */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-8 pt-6">
-        <nav
-          aria-label="Breadcrumb"
-          className="flex flex-wrap items-center gap-2 text-xs text-ink-subtle"
-        >
-          <a
-            href="#top"
-            onClick={(e) => {
-              e.preventDefault();
-              onNavigate('storefront', 'top');
-            }}
-            className="hover:text-pine-800 transition-colors"
-          >
-            Home
-          </a>
-          <span aria-hidden="true">/</span>
-          <a
-            href="#products"
-            onClick={(e) => {
-              e.preventDefault();
-              onNavigate('storefront', 'products');
-            }}
-            className="hover:text-pine-800 transition-colors"
-          >
-            Shop
-          </a>
-          <span aria-hidden="true">/</span>
-          <span className="text-ink font-medium">{product.title}</span>
-        </nav>
-      </div>
+    <main
+      className={`flex-1 pb-24 lg:pb-0 ${
+        HOLIDAY_THEME_ENABLED ? 'bg-midnight-950' : 'bg-cobalt-50'
+      }`}
+    >
+      {/* 1. Starry Christmas Night Product Hero */}
+      <section
+        className={`relative overflow-hidden border-b ${
+          HOLIDAY_THEME_ENABLED
+            ? 'bg-midnight-950 border-gold-400/20'
+            : 'bg-cobalt-50 border-border-hairline'
+        }`}
+      >
+        {HOLIDAY_THEME_ENABLED && (
+          <>
+            <img
+              src={HOLIDAY_IMAGES.nightSky.src}
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 w-full h-full object-cover object-center opacity-40"
+            />
+            <div
+              className="absolute inset-0 bg-gradient-to-b from-midnight-950/90 via-midnight-900/82 to-midnight-950"
+              aria-hidden="true"
+            />
+            <SantaSleigh />
+          </>
+        )}
 
-      {/* Product Hero: Sticky Gallery + Sticky Buy Box */}
-      <section className="py-8 lg:py-12 border-b border-border-hairline">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-          {/* Gallery */}
-          <div className="lg:col-span-7 flex flex-col gap-4 lg:sticky lg:top-28">
-            <div className="rounded-xl overflow-hidden bg-surface border border-border-hairline">
-              {activeImage ? (
-                <ResilientImage
-                  src={activeImage.url}
-                  alt={activeImage.altText || product.title}
-                  fallbackLabel={product.title}
-                  className="w-full aspect-[4/3] object-contain bg-surface"
-                />
-              ) : (
-                <div className="w-full aspect-[4/3] flex items-center justify-center text-pine-800 bg-surface-muted">
-                  <span className="material-symbols-outlined text-[40px]" aria-hidden="true">
-                    image
-                  </span>
-                </div>
-              )}
-            </div>
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 pt-6 pb-12 lg:pb-16 flex flex-col gap-6">
+          {/* Breadcrumb */}
+          <nav
+            aria-label="Breadcrumb"
+            className={`flex flex-wrap items-center gap-2 text-xs ${
+              HOLIDAY_THEME_ENABLED ? 'text-white/70' : 'text-ink-subtle'
+            }`}
+          >
+            <a
+              href="#top"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('storefront', 'top');
+              }}
+              className={`transition-colors ${
+                HOLIDAY_THEME_ENABLED ? 'hover:text-gold-300' : 'hover:text-cobalt-600'
+              }`}
+            >
+              Home
+            </a>
+            <span aria-hidden="true">/</span>
+            <a
+              href="#products"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('storefront', 'products');
+              }}
+              className={`transition-colors ${
+                HOLIDAY_THEME_ENABLED ? 'hover:text-gold-300' : 'hover:text-cobalt-600'
+              }`}
+            >
+              Shop
+            </a>
+            <span aria-hidden="true">/</span>
+            <span
+              className={`font-medium ${
+                HOLIDAY_THEME_ENABLED ? 'text-gold-300' : 'text-ink'
+              }`}
+            >
+              {product.title}
+            </span>
+          </nav>
 
-            {images.length > 1 && (
+          {/* Split Gallery + Sticky Buy Box */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+            {/* Gallery Column */}
+            <div className="lg:col-span-7 flex flex-col gap-4 lg:sticky lg:top-28">
               <div
-                className="grid grid-cols-4 sm:grid-cols-6 gap-3"
-                role="group"
-                aria-label="Product gallery thumbnails"
+                className={`relative rounded-2xl overflow-hidden bg-surface border shadow-2xl ${
+                  HOLIDAY_THEME_ENABLED
+                    ? 'border-gold-400/40 shadow-midnight-950/70'
+                    : 'border-border-hairline shadow-sm'
+                }`}
               >
-                {images.map((img, idx) => {
-                  const active = idx === activeImageIdx;
-                  return (
-                    <button
-                      key={img.id || img.url}
-                      type="button"
-                      onClick={() => setActiveImageIdx(idx)}
-                      aria-pressed={active}
-                      className={`rounded-lg overflow-hidden bg-surface border p-0.5 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pine-800 ${
-                        active
-                          ? 'border-pine-950 ring-1 ring-pine-950'
-                          : 'border-border-hairline opacity-75 hover:opacity-100'
-                      }`}
-                    >
-                      <ResilientImage
-                        src={img.url}
-                        alt={img.altText || product.title}
-                        fallbackLabel={product.title}
-                        className="w-full aspect-square object-cover rounded-[5px]"
-                      />
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+                {activeImage ? (
+                  <ResilientImage
+                    src={activeImage.url}
+                    alt={activeImage.altText || product.title}
+                    fallbackLabel={product.title}
+                    className="w-full aspect-[4/3] object-contain bg-surface"
+                  />
+                ) : (
+                  <div className="w-full aspect-[4/3] flex items-center justify-center text-cobalt-600 bg-cobalt-50">
+                    <span className="material-symbols-outlined text-[44px]" aria-hidden="true">
+                      image
+                    </span>
+                  </div>
+                )}
 
-          {/* Buy Box */}
-          <div className="lg:col-span-5 bg-surface border border-border-hairline rounded-xl p-6 sm:p-8 flex flex-col gap-6 lg:sticky lg:top-28">
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-ink-subtle">
-                {product.vendor && <span>{product.vendor}</span>}
-                {product.vendor && <span aria-hidden="true">·</span>}
-                {product.productType && (
+                {/* Discount Badge */}
+                {HOLIDAY_THEME_ENABLED && discountPercent !== null && (
+                  <div className="absolute top-4 left-4 rounded-lg bg-crimson-600 text-white border border-gold-300/70 px-3 py-1.5 shadow-lg flex items-center gap-1.5">
+                    <span
+                      className="material-symbols-outlined text-[15px] text-gold-300 animate-twinkle"
+                      aria-hidden="true"
+                    >
+                      auto_awesome
+                    </span>
+                    <span className="font-mono text-sm font-bold tabular-nums">
+                      {discountPercent}% OFF
+                    </span>
+                  </div>
+                )}
+
+                {/* Gallery Arrows */}
+                {images.length > 1 && (
                   <>
-                    <span>{product.productType}</span>
-                    <span aria-hidden="true">·</span>
+                    <button
+                      type="button"
+                      onClick={handlePrevImage}
+                      aria-label="Previous product image"
+                      className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-midnight-950/75 hover:bg-midnight-950 text-white border border-white/20 backdrop-blur-sm flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400"
+                    >
+                      <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                        chevron_left
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleNextImage}
+                      aria-label="Next product image"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-midnight-950/75 hover:bg-midnight-950 text-white border border-white/20 backdrop-blur-sm flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400"
+                    >
+                      <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                        chevron_right
+                      </span>
+                    </button>
+                    <span className="absolute bottom-3 right-3 rounded-md bg-midnight-950/75 text-white/95 border border-white/15 backdrop-blur-sm px-2.5 py-1 font-mono text-[11px] tabular-nums">
+                      {displayImageIndex + 1} / {images.length}
+                    </span>
                   </>
                 )}
-                <span className={isAvailable ? 'text-leaf-700 font-semibold' : 'text-coral-600 font-semibold'}>
-                  {isAvailable ? 'In stock' : 'Sold out'}
-                </span>
               </div>
 
-              <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-pine-950 text-balance">
-                {product.title}
-              </h1>
+              {/* Thumbnails */}
+              {images.length > 1 && (
+                <div
+                  className="grid grid-cols-4 sm:grid-cols-6 gap-3"
+                  role="group"
+                  aria-label="Product gallery thumbnails"
+                >
+                  {images.map((img, idx) => {
+                    const active = idx === activeImageIdx;
+                    return (
+                      <button
+                        key={img.id || img.url}
+                        type="button"
+                        onClick={() => setActiveImageIdx(idx)}
+                        aria-pressed={active}
+                        className={`rounded-xl overflow-hidden bg-surface border p-0.5 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400 ${
+                          active
+                            ? HOLIDAY_THEME_ENABLED
+                              ? 'border-gold-400 ring-2 ring-gold-400/70 -translate-y-0.5'
+                              : 'border-cobalt-600 ring-2 ring-cobalt-600/40'
+                            : HOLIDAY_THEME_ENABLED
+                              ? 'border-white/20 opacity-75 hover:opacity-100 hover:border-gold-300/60'
+                              : 'border-border-hairline opacity-75 hover:opacity-100'
+                        }`}
+                      >
+                        <ResilientImage
+                          src={img.url}
+                          alt={img.altText || product.title}
+                          fallbackLabel={product.title}
+                          className="w-full aspect-square object-cover rounded-[8px]"
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
-              <div className="flex flex-wrap items-baseline gap-3 pt-1">
-                <span className="font-mono text-2xl sm:text-3xl font-semibold text-pine-950 tabular-nums">
-                  {formatMoney(activePrice)}
-                </span>
-                {activeCompareAt && savings && (
-                  <>
-                    <span className="font-mono text-base text-ink-subtle line-through tabular-nums">
-                      {formatMoney(activeCompareAt)}
+              {/* Compact Grounded Spec Strip under gallery */}
+              <div
+                className={`grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1`}
+              >
+                {[
+                  { label: '0 blades', sub: 'No sharp edges', tone: 'text-gold-300' },
+                  { label: 'Dry skin', sub: 'No foam or water', tone: 'text-mint-200' },
+                  { label: 'Razorpay', sub: 'UPI, cards & COD', tone: 'text-cobalt-100' },
+                  { label: '2–7 days', sub: 'Discreet shipping', tone: 'text-coral-100' },
+                ].map((spec) => (
+                  <div
+                    key={spec.label}
+                    className={`rounded-xl border px-3.5 py-3 flex flex-col gap-0.5 ${
+                      HOLIDAY_THEME_ENABLED
+                        ? 'bg-midnight-900/75 border-white/15 backdrop-blur-sm'
+                        : 'bg-surface border-border-hairline'
+                    }`}
+                  >
+                    <span
+                      className={`font-mono text-sm font-semibold tabular-nums ${
+                        HOLIDAY_THEME_ENABLED ? spec.tone : 'text-cobalt-700'
+                      }`}
+                    >
+                      {spec.label}
                     </span>
                     <span
-                      className={`text-xs font-semibold px-2 py-0.5 rounded-md ${
-                        HOLIDAY_THEME_ENABLED
-                          ? 'bg-crimson-100 text-crimson-700'
-                          : 'bg-coral-100 text-coral-600'
+                      className={`text-[11px] leading-snug ${
+                        HOLIDAY_THEME_ENABLED ? 'text-white/70' : 'text-ink-subtle'
                       }`}
                     >
-                      Save {formatMoney(savings)}
-                      {discountPercent !== null ? ` · ${discountPercent}% OFF` : ''}
+                      {spec.sub}
                     </span>
-                  </>
-                )}
-              </div>
-              <p className="text-xs text-ink-subtle">
-                Inclusive of all taxes · Free pan-India delivery included
-              </p>
-              {HOLIDAY_THEME_ENABLED && (
-                <div className="mt-1 rounded-lg bg-gold-100 border border-gold-400/60 px-3.5 py-2.5 flex items-center gap-2 text-xs font-medium text-pine-950">
-                  <span
-                    className="material-symbols-outlined text-[16px] text-crimson-600 shrink-0"
-                    aria-hidden="true"
-                  >
-                    featured_seasonal_and_gifts
-                  </span>
-                  <span>
-                    {HOLIDAY_COUPON_CODE
-                      ? `Christmas offer: apply code ${HOLIDAY_COUPON_CODE} at Razorpay checkout.`
-                      : 'Extra Christmas coupons apply securely at Razorpay checkout.'}
-                  </span>
-                </div>
-              )}
-            </div>
-
-            {hasRealOptions(product) && (
-              <div className="flex flex-col gap-4 pt-4 border-t border-border-hairline">
-                {product.options.map((option) => (
-                  <div key={option.id} className="flex flex-col gap-2">
-                    <span className="text-xs font-semibold text-ink">
-                      {option.name}:{' '}
-                      <span className="font-normal text-ink-muted">
-                        {selectedOptions[option.name]}
-                      </span>
-                    </span>
-                    <div className="flex flex-wrap gap-2">
-                      {option.values.map((val) => {
-                        const isSelected = selectedOptions[option.name] === val;
-                        return (
-                          <button
-                            key={val}
-                            type="button"
-                            onClick={() => handleOptionSelect(option.name, val)}
-                            aria-pressed={isSelected}
-                            className={`px-3.5 py-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
-                              isSelected
-                                ? 'bg-cobalt-600 text-white border border-cobalt-600'
-                                : 'bg-cobalt-50 text-pine-950 border border-border-hairline hover:border-cobalt-600'
-                            }`}
-                          >
-                            {val}
-                          </button>
-                        );
-                      })}
-                    </div>
                   </div>
                 ))}
               </div>
-            )}
-
-            {shortSummary && (
-              <div className="flex flex-col gap-1.5">
-                <p className="text-sm sm:text-[15px] text-ink-muted leading-relaxed">
-                  {shortSummary}
-                </p>
-                {hasDescription && (
-                  <a
-                    href="#product-details"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      document
-                        .getElementById('product-details')
-                        ?.scrollIntoView({ behavior: 'smooth' });
-                    }}
-                    className="text-xs font-semibold text-cobalt-600 hover:text-pine-950 underline underline-offset-4 w-fit"
-                  >
-                    Read full description
-                  </a>
-                )}
-              </div>
-            )}
-
-            <div className="flex flex-col gap-3">
-              <div className="flex items-stretch gap-3">
-                <div className="inline-flex items-center border border-border-hairline rounded-md bg-cobalt-50">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedQty((q) => Math.max(1, q - 1))}
-                    aria-label="Decrease quantity"
-                    className="w-10 h-12 flex items-center justify-center text-ink hover:bg-surface-muted rounded-l-md transition-colors"
-                  >
-                    −
-                  </button>
-                  <span className="w-9 text-center font-mono text-sm text-ink tabular-nums">
-                    {selectedQty}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedQty((q) => q + 1)}
-                    aria-label="Increase quantity"
-                    className="w-10 h-12 flex items-center justify-center text-ink hover:bg-surface-muted rounded-r-md transition-colors"
-                  >
-                    +
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  disabled={!isAvailable || !activeVariant || isUpdatingCart}
-                  onClick={handleAddToCart}
-                  className={`flex-1 inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md text-white font-display text-sm font-semibold disabled:opacity-50 disabled:pointer-events-none transition-colors whitespace-nowrap ${
-                    HOLIDAY_THEME_ENABLED
-                      ? 'bg-crimson-600 hover:bg-crimson-700 btn-holiday-shimmer'
-                      : 'bg-cobalt-600 hover:bg-cobalt-700'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                    shopping_bag
-                  </span>
-                  <span>
-                    {!isAvailable
-                      ? 'Sold out'
-                      : justAdded
-                        ? 'Added to bag'
-                        : isUpdatingCart
-                          ? 'Adding…'
-                          : `Add to bag — ${formatMoney(totalLinePrice)}`}
-                  </span>
-                </button>
-              </div>
-
-              <div className="flex items-center gap-2.5">
-                <button
-                  type="button"
-                  disabled={!isAvailable || !activeVariant || isUpdatingCart}
-                  onClick={() => activeVariant && onBuyNow(activeVariant, selectedQty)}
-                  className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-mint-100 text-pine-950 border border-leaf-600/30 font-display text-sm font-semibold hover:bg-mint-200 disabled:opacity-50 disabled:pointer-events-none transition-colors whitespace-nowrap"
-                >
-                  <span className="material-symbols-outlined text-[17px] text-leaf-700" aria-hidden="true">
-                    lock
-                  </span>
-                  <span>Proceed to checkout</span>
-                </button>
-
-                {justAdded && (
-                  <button
-                    type="button"
-                    onClick={onOpenBag}
-                    className="shrink-0 px-4 py-3 rounded-md bg-cobalt-50 border border-border-hairline text-pine-950 text-xs font-semibold hover:border-cobalt-600 transition-colors whitespace-nowrap"
-                  >
-                    View bag
-                  </button>
-                )}
-              </div>
             </div>
 
-            {/* Trust Grid */}
-            <div className="pt-5 border-t border-border-hairline grid grid-cols-2 gap-x-4 gap-y-4">
-              {TRUST_HIGHLIGHTS.map((item) => (
-                <div key={item.title} className="flex items-start gap-2.5">
-                  <span
-                    className="material-symbols-outlined text-[18px] text-leaf-600 shrink-0 mt-0.5"
-                    aria-hidden="true"
-                  >
-                    {item.icon}
-                  </span>
-                  <div className="flex flex-col">
-                    <span className="text-xs font-semibold text-ink">{item.title}</span>
-                    <span className="text-[11px] text-ink-subtle leading-snug">
-                      {item.subtitle}
+            {/* Festive Sticky Buy Box */}
+            <div
+              className={`lg:col-span-5 rounded-2xl bg-surface border overflow-hidden shadow-2xl lg:sticky lg:top-28 ${
+                HOLIDAY_THEME_ENABLED ? 'border-gold-400/45' : 'border-border-hairline'
+              }`}
+            >
+              {HOLIDAY_THEME_ENABLED && (
+                <div className="bg-gradient-to-r from-crimson-700 via-crimson-600 to-pine-900 px-6 py-2.5 flex items-center justify-between gap-2 text-white">
+                  <div className="flex items-center gap-2 text-xs font-semibold tracking-wide">
+                    <span
+                      className="material-symbols-outlined text-[15px] text-gold-300 animate-twinkle"
+                      aria-hidden="true"
+                    >
+                      auto_awesome
+                    </span>
+                    <span>Christmas Night Sale</span>
+                  </div>
+                  {discountPercent !== null && (
+                    <span className="font-mono text-xs font-bold text-gold-300 tabular-nums">
+                      {discountPercent}% OFF
+                    </span>
+                  )}
+                </div>
+              )}
+
+              <div className="p-6 sm:p-8 flex flex-col gap-6">
+                <div className="flex flex-col gap-3">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-ink-subtle">
+                    {product.vendor && <span>{product.vendor}</span>}
+                    {product.vendor && <span aria-hidden="true">·</span>}
+                    {product.productType && (
+                      <>
+                        <span>{product.productType}</span>
+                        <span aria-hidden="true">·</span>
+                      </>
+                    )}
+                    <span
+                      className={
+                        isAvailable
+                          ? 'text-leaf-700 font-semibold'
+                          : 'text-coral-600 font-semibold'
+                      }
+                    >
+                      {isAvailable ? 'In stock · Ready to ship' : 'Sold out'}
                     </span>
                   </div>
+
+                  <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-pine-950 text-balance leading-tight">
+                    {product.title}
+                  </h1>
+
+                  <div className="flex flex-wrap items-baseline gap-3 pt-1">
+                    <span className="font-mono text-3xl font-bold text-pine-950 tabular-nums">
+                      {formatMoney(activePrice)}
+                    </span>
+                    {activeCompareAt && savings && (
+                      <>
+                        <span className="font-mono text-lg text-ink-subtle line-through tabular-nums">
+                          {formatMoney(activeCompareAt)}
+                        </span>
+                        <span
+                          className={`text-xs font-bold px-2.5 py-1 rounded-md ${
+                            HOLIDAY_THEME_ENABLED
+                              ? 'bg-crimson-100 text-crimson-700'
+                              : 'bg-coral-100 text-coral-600'
+                          }`}
+                        >
+                          Save {formatMoney(savings)}
+                          {discountPercent !== null ? ` · ${discountPercent}% OFF` : ''}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                  <p className="text-xs text-ink-subtle">
+                    Inclusive of all taxes · Discreet pan-India delivery in 2–7 days
+                  </p>
                 </div>
-              ))}
+
+                {/* Live Christmas Countdown inside sleek dark strip */}
+                {HOLIDAY_THEME_ENABLED && (
+                  <div className="rounded-xl bg-midnight-950 border border-gold-400/25 px-4 py-3.5 flex flex-col gap-2.5">
+                    <HolidayCountdown />
+                    <div className="pt-2 border-t border-white/10 flex items-center gap-2 text-xs text-white/85">
+                      <span
+                        className="material-symbols-outlined text-[15px] text-gold-300 shrink-0"
+                        aria-hidden="true"
+                      >
+                        featured_seasonal_and_gifts
+                      </span>
+                      <span>
+                        {HOLIDAY_COUPON_CODE
+                          ? `Apply coupon ${HOLIDAY_COUPON_CODE} at Razorpay checkout.`
+                          : 'Extra Christmas coupons apply securely at Razorpay checkout.'}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {hasRealOptions(product) && (
+                  <div className="flex flex-col gap-4 pt-2 border-t border-border-hairline">
+                    {product.options.map((option) => (
+                      <div key={option.id} className="flex flex-col gap-2">
+                        <span className="text-xs font-semibold text-ink">
+                          {option.name}:{' '}
+                          <span className="font-normal text-ink-muted">
+                            {selectedOptions[option.name]}
+                          </span>
+                        </span>
+                        <div className="flex flex-wrap gap-2">
+                          {option.values.map((val) => {
+                            const isSelected = selectedOptions[option.name] === val;
+                            return (
+                              <button
+                                key={val}
+                                type="button"
+                                onClick={() => handleOptionSelect(option.name, val)}
+                                aria-pressed={isSelected}
+                                className={`px-3.5 py-2 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                                  isSelected
+                                    ? HOLIDAY_THEME_ENABLED
+                                      ? 'bg-crimson-600 text-white border border-crimson-600'
+                                      : 'bg-cobalt-600 text-white border border-cobalt-600'
+                                    : 'bg-cobalt-50 text-pine-950 border border-border-hairline hover:border-cobalt-600'
+                                }`}
+                              >
+                                {val}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {shortSummary && (
+                  <div className="flex flex-col gap-1.5">
+                    <p className="text-sm sm:text-[15px] text-ink-muted leading-relaxed">
+                      {shortSummary}
+                    </p>
+                    {hasDescription && (
+                      <a
+                        href="#product-details"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          scrollToSection('product-details');
+                        }}
+                        className="text-xs font-semibold text-cobalt-600 hover:text-pine-950 underline underline-offset-4 w-fit"
+                      >
+                        Read full description
+                      </a>
+                    )}
+                  </div>
+                )}
+
+                {/* Actions */}
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-stretch gap-3">
+                    <div className="inline-flex items-center border border-border-hairline rounded-md bg-cobalt-50">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedQty((q) => Math.max(1, q - 1))}
+                        aria-label="Decrease quantity"
+                        className="w-10 h-12 flex items-center justify-center text-ink hover:bg-surface-muted rounded-l-md transition-colors"
+                      >
+                        −
+                      </button>
+                      <span className="w-9 text-center font-mono text-sm font-semibold text-ink tabular-nums">
+                        {selectedQty}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedQty((q) => q + 1)}
+                        aria-label="Increase quantity"
+                        className="w-10 h-12 flex items-center justify-center text-ink hover:bg-surface-muted rounded-r-md transition-colors"
+                      >
+                        +
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={!isAvailable || !activeVariant || isUpdatingCart}
+                      onClick={handleAddToCart}
+                      className={`flex-1 inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md text-white font-display text-sm font-semibold disabled:opacity-50 disabled:pointer-events-none transition-colors whitespace-nowrap shadow-md ${
+                        HOLIDAY_THEME_ENABLED
+                          ? 'bg-crimson-600 hover:bg-crimson-700 btn-holiday-shimmer shadow-crimson-700/25'
+                          : 'bg-cobalt-600 hover:bg-cobalt-700'
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                        {justAdded ? 'check_circle' : 'shopping_bag'}
+                      </span>
+                      <span>
+                        {!isAvailable
+                          ? 'Sold out'
+                          : justAdded
+                            ? 'Added to bag'
+                            : isUpdatingCart
+                              ? 'Adding…'
+                              : `Add to bag — ${formatMoney(totalLinePrice)}`}
+                      </span>
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      disabled={!isAvailable || !activeVariant || isUpdatingCart}
+                      onClick={() => activeVariant && onBuyNow(activeVariant, selectedQty)}
+                      className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-mint-100 text-pine-950 border border-leaf-600/35 font-display text-sm font-semibold hover:bg-mint-200 disabled:opacity-50 disabled:pointer-events-none transition-colors whitespace-nowrap"
+                    >
+                      <span
+                        className="material-symbols-outlined text-[17px] text-leaf-700"
+                        aria-hidden="true"
+                      >
+                        lock
+                      </span>
+                      <span>Proceed to checkout</span>
+                    </button>
+
+                    {justAdded && (
+                      <button
+                        type="button"
+                        onClick={onOpenBag}
+                        className="shrink-0 px-4 py-3 rounded-md bg-cobalt-50 border border-cobalt-600/30 text-pine-950 text-xs font-semibold hover:border-cobalt-600 transition-colors whitespace-nowrap"
+                      >
+                        View bag
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* 4-Point Trust Grid */}
+                <div className="pt-5 border-t border-border-hairline grid grid-cols-2 gap-x-4 gap-y-4">
+                  {TRUST_HIGHLIGHTS.map((item) => (
+                    <div key={item.title} className="flex items-start gap-2.5">
+                      <span
+                        className="material-symbols-outlined text-[18px] text-leaf-600 shrink-0 mt-0.5"
+                        aria-hidden="true"
+                      >
+                        {item.icon}
+                      </span>
+                      <div className="flex flex-col">
+                        <span className="text-xs font-semibold text-ink">{item.title}</span>
+                        <span className="text-[11px] text-ink-subtle leading-snug">
+                          {item.subtitle}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Editorial Product Description */}
+      {/* 2. Editorial Product Description */}
       {hasDescription && (
-        <section id="product-details" className="py-16 lg:py-20 bg-surface border-b border-border-hairline">
+        <section
+          id="product-details"
+          className="py-16 lg:py-20 bg-surface border-b border-border-hairline"
+        >
           <div className="max-w-7xl mx-auto px-4 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
             <div className="lg:col-span-4 flex flex-col gap-6 lg:sticky lg:top-28">
               <div className="flex flex-col gap-2">
-                <span className="text-xs font-semibold text-cobalt-600 tracking-wide">
+                <span
+                  className={`text-xs font-semibold tracking-wide ${
+                    HOLIDAY_THEME_ENABLED ? 'text-crimson-600' : 'text-cobalt-600'
+                  }`}
+                >
                   Product description
                 </span>
                 <h2 className="font-display text-3xl font-semibold tracking-[-0.02em] text-pine-950 text-balance">
@@ -470,55 +705,54 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                 aria-label="Product sections"
                 className="flex flex-col gap-1 pt-4 border-t border-border-hairline text-sm"
               >
-                <a
-                  href="#product-details"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    document
-                      .getElementById('product-details')
-                      ?.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                  className="py-2 px-3 rounded-md bg-cobalt-50 text-cobalt-700 font-semibold transition-colors"
-                >
-                  Overview &amp; details
-                </a>
-                <a
-                  href="#how-to-use"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    document
-                      .getElementById('how-to-use')
-                      ?.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                  className="py-2 px-3 rounded-md text-ink-muted hover:bg-cobalt-50 hover:text-pine-950 font-medium transition-colors"
-                >
-                  How to use &amp; care
-                </a>
-                <a
-                  href="#safety-notes"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    document
-                      .getElementById('safety-notes')
-                      ?.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                  className="py-2 px-3 rounded-md text-ink-muted hover:bg-cobalt-50 hover:text-pine-950 font-medium transition-colors"
-                >
-                  Before your first glide
-                </a>
-                <a
-                  href="#faq"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    document
-                      .getElementById('faq')
-                      ?.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                  className="py-2 px-3 rounded-md text-ink-muted hover:bg-cobalt-50 hover:text-pine-950 font-medium transition-colors"
-                >
-                  Frequently asked questions
-                </a>
+                {[
+                  { id: 'product-details', label: 'Overview & details', active: true },
+                  { id: 'how-to-use', label: 'How to use & care', active: false },
+                  { id: 'safety-notes', label: 'Before your first glide', active: false },
+                  { id: 'faq', label: 'Frequently asked questions', active: false },
+                ].map((link) => (
+                  <a
+                    key={link.id}
+                    href={`#${link.id}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      scrollToSection(link.id);
+                    }}
+                    className={`py-2.5 px-3.5 rounded-lg transition-colors ${
+                      link.active
+                        ? HOLIDAY_THEME_ENABLED
+                          ? 'bg-crimson-100 text-crimson-700 font-semibold'
+                          : 'bg-cobalt-50 text-cobalt-700 font-semibold'
+                        : 'text-ink-muted hover:bg-cobalt-50 hover:text-pine-950 font-medium'
+                    }`}
+                  >
+                    {link.label}
+                  </a>
+                ))}
               </nav>
+
+              <div className="rounded-xl bg-cobalt-50 border border-cobalt-100 p-4 flex items-center justify-between gap-3">
+                <div className="flex flex-col">
+                  <span className="font-mono text-lg font-bold text-pine-950 tabular-nums">
+                    {formatMoney(activePrice)}
+                  </span>
+                  <span className="text-[11px] text-ink-subtle">
+                    {isAvailable ? 'Ready to ship today' : 'Currently sold out'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  disabled={!isAvailable || !activeVariant || isUpdatingCart}
+                  onClick={handleAddToCart}
+                  className={`px-4 py-2.5 rounded-md text-white text-xs font-semibold disabled:opacity-50 whitespace-nowrap transition-colors ${
+                    HOLIDAY_THEME_ENABLED
+                      ? 'bg-crimson-600 hover:bg-crimson-700'
+                      : 'bg-cobalt-600 hover:bg-cobalt-700'
+                  }`}
+                >
+                  Add to bag
+                </button>
+              </div>
             </div>
 
             <div className="lg:col-span-8">
@@ -531,19 +765,49 @@ export const ProductPage: React.FC<ProductPageProps> = ({
         </section>
       )}
 
-      {/* How to Use & Care */}
-      <section id="how-to-use" className="py-16 lg:py-20 bg-cobalt-50 border-b border-border-hairline">
+      {/* 3. Midnight How to Use & Care */}
+      <section
+        id="how-to-use"
+        className={`py-16 lg:py-24 border-b ${
+          HOLIDAY_THEME_ENABLED
+            ? 'bg-gradient-to-br from-midnight-900 via-midnight-800 to-pine-950 border-gold-400/20'
+            : 'bg-cobalt-50 border-border-hairline'
+        }`}
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-8 flex flex-col gap-10">
-          <div className="flex flex-col gap-2 max-w-xl">
-            <span className="text-xs font-semibold text-cobalt-600 tracking-wide">Usage guide</span>
-            <h2 className="font-display text-3xl font-semibold tracking-[-0.02em] text-pine-950">
-              How to use &amp; care
-            </h2>
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div className="flex flex-col gap-2 max-w-xl">
+              <span
+                className={`text-xs font-semibold tracking-wide ${
+                  HOLIDAY_THEME_ENABLED ? 'text-gold-300' : 'text-cobalt-600'
+                }`}
+              >
+                Usage guide
+              </span>
+              <h2
+                className={`font-display text-3xl sm:text-4xl font-semibold tracking-[-0.02em] ${
+                  HOLIDAY_THEME_ENABLED ? 'text-white' : 'text-pine-950'
+                }`}
+              >
+                How to use &amp; care
+              </h2>
+            </div>
+            <p
+              className={`text-sm max-w-sm leading-relaxed ${
+                HOLIDAY_THEME_ENABLED ? 'text-white/75' : 'text-ink-muted'
+              }`}
+            >
+              Follow these simple steps for clean, dry, gentle sessions with no blades or cream.
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
             {careGuideImage && (
-              <div className="lg:col-span-5 rounded-xl overflow-hidden bg-surface border border-border-hairline shadow-sm">
+              <div
+                className={`lg:col-span-5 rounded-2xl overflow-hidden bg-surface border shadow-xl ${
+                  HOLIDAY_THEME_ENABLED ? 'border-gold-400/35' : 'border-border-hairline'
+                }`}
+              >
                 <ResilientImage
                   src={careGuideImage.url}
                   alt={careGuideImage.altText || product.title}
@@ -556,78 +820,199 @@ export const ProductPage: React.FC<ProductPageProps> = ({
             <div
               className={`${
                 careGuideImage ? 'lg:col-span-7' : 'lg:col-span-12'
-              } flex flex-col gap-4`}
+              } grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch`}
             >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
-                {HOW_TO_USE_STEPS.map((item, idx) => (
-                  <div
-                    key={item.step}
-                    className={`bg-surface border border-border-hairline rounded-xl p-5 flex flex-col gap-2 ${
-                      item.fullWidth ? 'sm:col-span-2 bg-mint-100 border-mint-200' : ''
-                    }`}
-                  >
+              {HOW_TO_USE_STEPS.map((item, idx) => (
+                <div
+                  key={item.step}
+                  className={`rounded-xl p-5 flex flex-col gap-2.5 border shadow-sm transition-transform hover:-translate-y-0.5 ${
+                    item.fullWidth
+                      ? 'sm:col-span-2 bg-mint-100 border-leaf-600/30'
+                      : 'bg-surface border-border-hairline'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
                     <span
-                      className={`font-mono text-xs font-semibold tabular-nums ${
+                      className={`font-mono text-xs font-bold tabular-nums px-2 py-0.5 rounded ${
                         idx === 0
-                          ? 'text-amber-700'
+                          ? 'bg-amber-100 text-amber-700'
                           : idx === 4
-                            ? 'text-leaf-700'
-                            : 'text-cobalt-600'
+                            ? 'bg-mint-200/80 text-leaf-700'
+                            : 'bg-cobalt-100 text-cobalt-700'
                       }`}
                     >
                       {item.step}
                     </span>
-                    <p className="text-sm text-ink leading-relaxed">{item.text}</p>
                   </div>
-                ))}
-              </div>
+                  <p className="text-sm text-ink leading-relaxed">{item.text}</p>
+                </div>
+              ))}
             </div>
           </div>
         </div>
       </section>
 
-      {/* Safety Guidelines */}
-      <section id="safety-notes" className="py-16 lg:py-20 bg-amber-50 border-b border-amber-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          <div className="lg:col-span-5 flex flex-col gap-2">
-            <span className="text-xs font-semibold text-coral-600 tracking-wide">
-              Please read first
-            </span>
-            <h2 className="font-display text-3xl font-semibold tracking-[-0.02em] text-ink text-balance">
-              Good to know before your first glide
-            </h2>
-            <p className="text-sm text-ink-muted leading-relaxed max-w-sm">
-              We want every session to feel calm and comfortable. Keep these quick tips in mind.
-            </p>
+      {/* 4. Interactive First-Glide Checklist + Safety Notes */}
+      <section id="safety-notes" className="py-16 lg:py-24 bg-amber-50 border-b border-amber-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+          <div className="lg:col-span-5 flex flex-col gap-6">
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-semibold text-coral-600 tracking-wide">
+                Please read first
+              </span>
+              <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.02em] text-pine-950 text-balance">
+                Good to know before your first glide
+              </h2>
+              <p className="text-sm text-ink-muted leading-relaxed">
+                We want every session to feel calm and comfortable. Keep these quick reminders in
+                mind before you begin.
+              </p>
+            </div>
+
+            <div className="bg-surface border border-amber-100 rounded-2xl p-6 divide-y divide-border-hairline shadow-sm">
+              {SAFETY_GUIDELINES.map((item) => (
+                <div
+                  key={item.text}
+                  className="py-3.5 first:pt-0 last:pb-0 flex items-start gap-3 text-sm text-ink-muted"
+                >
+                  <span
+                    className={`material-symbols-outlined text-[18px] ${item.colorClass} shrink-0 mt-0.5`}
+                    aria-hidden="true"
+                  >
+                    {item.icon}
+                  </span>
+                  <span>
+                    {item.boldPrefix && (
+                      <strong className="font-semibold text-ink">{item.boldPrefix}</strong>
+                    )}
+                    {item.text}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
 
-          <div className="lg:col-span-7 divide-y divide-border-hairline border-y border-border-hairline">
-            {SAFETY_GUIDELINES.map((item) => (
-              <div key={item.text} className="py-4 flex items-start gap-3 text-sm text-ink-muted">
-                <span
-                  className={`material-symbols-outlined text-[18px] ${item.colorClass} shrink-0 mt-0.5`}
-                  aria-hidden="true"
-                >
-                  {item.icon}
+          {/* Interactive 5-Point Checklist */}
+          <div className="lg:col-span-7 flex flex-col gap-4">
+            <div className="bg-surface border border-amber-100 rounded-2xl p-5 flex flex-col gap-3 shadow-sm">
+              <div className="flex items-center justify-between gap-4">
+                <span className="font-display text-sm font-semibold text-pine-950">
+                  {allChecked ? 'All set for a gentle glide' : 'First-glide readiness checklist'}
                 </span>
-                <span>
-                  {item.boldPrefix && (
-                    <strong className="font-semibold text-ink">{item.boldPrefix}</strong>
-                  )}
-                  {item.text}
+                <span
+                  className={`font-mono text-sm font-semibold tabular-nums ${
+                    allChecked ? 'text-leaf-700' : 'text-amber-700'
+                  }`}
+                >
+                  {checkedCount} / {FIRST_GLIDE_CHECKLIST.length}
                 </span>
               </div>
-            ))}
+              <div className="h-2 w-full rounded-full bg-amber-100 overflow-hidden">
+                <div
+                  className={`h-full origin-left transition-transform duration-200 ${
+                    allChecked ? 'bg-leaf-600' : 'bg-amber-600'
+                  }`}
+                  style={{
+                    transform: `scaleX(${checkedCount / FIRST_GLIDE_CHECKLIST.length})`,
+                  }}
+                />
+              </div>
+            </div>
+
+            {FIRST_GLIDE_CHECKLIST.map((item) => {
+              const checked = Boolean(checkedSafety[item.id]);
+              return (
+                <label
+                  key={item.id}
+                  className={`flex items-start gap-4 p-5 rounded-xl border cursor-pointer transition-all ${
+                    checked
+                      ? 'bg-mint-100 border-leaf-600/40'
+                      : 'bg-surface border-amber-100 hover:border-amber-600'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => toggleChecklistItem(item.id)}
+                    className="sr-only"
+                  />
+                  <span
+                    className={`w-6 h-6 rounded-md border flex items-center justify-center shrink-0 mt-0.5 transition-colors ${
+                      checked
+                        ? 'bg-leaf-600 border-leaf-600 text-white'
+                        : 'bg-surface border-border-strong text-transparent'
+                    }`}
+                    aria-hidden="true"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">check</span>
+                  </span>
+                  <span
+                    className={`text-sm sm:text-[15px] leading-relaxed ${
+                      checked ? 'text-pine-950 font-medium' : 'text-ink'
+                    }`}
+                  >
+                    {item.label}
+                  </span>
+                </label>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* Hairline FAQ Accordion */}
+      {/* 5. Compact Festive Order & Delivery Banner */}
+      {HOLIDAY_THEME_ENABLED && (
+        <section className="bg-midnight-950 py-12 border-b border-gold-400/15">
+          <div className="max-w-7xl mx-auto px-4 sm:px-8">
+            <div className="rounded-2xl overflow-hidden border border-gold-400/35 bg-gradient-to-r from-midnight-900 to-pine-950 grid grid-cols-1 md:grid-cols-12 items-stretch shadow-2xl">
+              <div className="md:col-span-4 min-h-[180px] relative">
+                <img
+                  src={HOLIDAY_IMAGES.giftLights.src}
+                  alt={HOLIDAY_IMAGES.giftLights.alt}
+                  className="w-full h-full object-cover"
+                />
+                <div
+                  className="absolute inset-0 bg-gradient-to-t md:bg-gradient-to-r from-transparent via-transparent to-midnight-900/90"
+                  aria-hidden="true"
+                />
+              </div>
+              <div className="md:col-span-8 p-7 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                <div className="flex flex-col gap-2 max-w-lg">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-gold-300">
+                    Festive checkout
+                  </span>
+                  <h2 className="font-display text-2xl font-bold text-white leading-snug">
+                    Ready to order {product.title}?
+                  </h2>
+                  <p className="text-sm text-white/80">
+                    {HOLIDAY_COUPON_CODE
+                      ? `Use code ${HOLIDAY_COUPON_CODE} at Razorpay checkout. Discreet delivery across India in 2–7 days.`
+                      : 'Pay safely via UPI, cards, or COD with Razorpay. Discreet delivery across India in 2–7 days.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={!isAvailable || !activeVariant || isUpdatingCart}
+                  onClick={() => activeVariant && onBuyNow(activeVariant, selectedQty)}
+                  className="shrink-0 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-md bg-crimson-600 hover:bg-crimson-700 text-white font-display text-sm font-semibold btn-holiday-shimmer disabled:opacity-50 transition-colors whitespace-nowrap"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    lock
+                  </span>
+                  <span>Checkout · {formatMoney(totalLinePrice)}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 6. Hairline FAQ Accordion */}
       <section
         id="faq"
         className={`py-16 lg:py-20 ${
           HOLIDAY_THEME_ENABLED
-            ? 'bg-gradient-to-b from-midnight-900 to-midnight-950 border-t border-gold-400/15'
+            ? 'bg-gradient-to-b from-midnight-900 to-midnight-950'
             : 'bg-cobalt-50'
         }`}
       >
@@ -649,13 +1034,15 @@ export const ProductPage: React.FC<ProductPageProps> = ({
             </h2>
           </div>
 
-          <div className="bg-surface border border-border-hairline rounded-xl px-6 sm:px-8 divide-y divide-border-hairline">
+          <div className="bg-surface border border-border-hairline rounded-2xl px-6 sm:px-8 divide-y divide-border-hairline shadow-xl">
             {FAQ_ITEMS.map((faq) => (
               <details key={faq.question} open={faq.defaultOpen} className="group py-5">
                 <summary className="flex items-center justify-between gap-4 cursor-pointer list-none font-display text-base font-semibold text-pine-950 hover:text-cobalt-600 transition-colors">
                   <span>{faq.question}</span>
                   <span
-                    className="material-symbols-outlined text-[20px] text-cobalt-600 shrink-0 transition-transform group-open:rotate-180"
+                    className={`material-symbols-outlined text-[20px] shrink-0 transition-transform group-open:rotate-180 ${
+                      HOLIDAY_THEME_ENABLED ? 'text-crimson-600' : 'text-cobalt-600'
+                    }`}
                     aria-hidden="true"
                   >
                     expand_more
@@ -669,6 +1056,57 @@ export const ProductPage: React.FC<ProductPageProps> = ({
           </div>
         </div>
       </section>
+
+      {/* Mobile Sticky Add-to-Bag Bar */}
+      <div
+        className={`fixed inset-x-0 bottom-0 z-40 lg:hidden px-4 py-3 border-t backdrop-blur-md flex items-center justify-between gap-3 ${
+          HOLIDAY_THEME_ENABLED
+            ? 'bg-midnight-950/95 border-gold-400/30'
+            : 'bg-surface/95 border-border-hairline'
+        }`}
+      >
+        <div className="flex flex-col min-w-0">
+          <div className="flex items-baseline gap-2">
+            <span
+              className={`font-mono text-lg font-bold tabular-nums ${
+                HOLIDAY_THEME_ENABLED ? 'text-gold-300' : 'text-pine-950'
+              }`}
+            >
+              {formatMoney(totalLinePrice)}
+            </span>
+            {discountPercent !== null && (
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-crimson-600 text-white tabular-nums">
+                {discountPercent}% OFF
+              </span>
+            )}
+          </div>
+          <span
+            className={`text-[11px] truncate ${
+              HOLIDAY_THEME_ENABLED ? 'text-white/75' : 'text-ink-subtle'
+            }`}
+          >
+            {product.title}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          disabled={!isAvailable || !activeVariant || isUpdatingCart}
+          onClick={handleAddToCart}
+          className={`shrink-0 inline-flex items-center justify-center gap-1.5 px-5 py-3 rounded-md text-white font-display text-sm font-semibold disabled:opacity-50 whitespace-nowrap ${
+            HOLIDAY_THEME_ENABLED
+              ? 'bg-crimson-600 hover:bg-crimson-700 btn-holiday-shimmer'
+              : 'bg-cobalt-600 hover:bg-cobalt-700'
+          }`}
+        >
+          <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+            {justAdded ? 'check_circle' : 'shopping_bag'}
+          </span>
+          <span>
+            {!isAvailable ? 'Sold out' : justAdded ? 'Added' : 'Add to bag'}
+          </span>
+        </button>
+      </div>
     </main>
   );
 };
