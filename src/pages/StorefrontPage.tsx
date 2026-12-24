@@ -27,10 +27,11 @@ import { getShortProductSummary } from '../components/FormattedDescription';
 import { SantaSleigh } from '../components/SantaSleigh';
 import { HolidayCountdown } from '../components/HolidayCountdown';
 import {
-  HOLIDAY_COUPON_CODE,
   HOLIDAY_IMAGES,
   HOLIDAY_THEME_ENABLED,
+  PREPAID_DISCOUNT_AMOUNT,
   getDiscountPercent,
+  getPrepaidPrice,
 } from '../data/holiday';
 
 interface StorefrontPageProps {
@@ -153,6 +154,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
   const featuredDiscountPct = featuredPrice
     ? getDiscountPercent(featuredPrice, featuredCompareAt)
     : null;
+  const featuredPrepaidPrice = featuredPrice ? getPrepaidPrice(featuredPrice) : null;
   const featuredAvailable = featuredVariant
     ? featuredVariant.availableForSale
     : Boolean(featuredProduct?.availableForSale);
@@ -256,8 +258,8 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
 
               <p className="text-base sm:text-lg text-white/80 leading-relaxed max-w-lg text-pretty">
                 Meet Crysglide by Ripkart—a reusable crystal-textured pad made for fine arm and leg
-                hair. Simply apply a little water to your skin before rubbing—no sharp blades, no
-                messy foam, and discreet delivery right to your doorstep.
+                hair on dry skin. No sharp blades, no messy foam, and discreet delivery right to
+                your doorstep.
               </p>
 
               {HOLIDAY_THEME_ENABLED && (
@@ -314,10 +316,10 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
               </div>
               <div className="flex flex-col gap-1">
                 <span className="font-mono text-sm sm:text-base font-semibold text-mint-200">
-                  Add water
+                  Dry skin
                 </span>
                 <span className="text-xs text-white/75 leading-snug">
-                  Dampen skin before rubbing
+                  No water or cream needed
                 </span>
               </div>
               <div className="flex flex-col gap-1">
@@ -370,7 +372,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                     Crystal-textured surface
                   </span>
                   <span className="font-display text-lg font-semibold text-white">
-                    Gentle water-prepped glide for arms &amp; legs.
+                    Gentle dry-skin glide for arms &amp; legs.
                   </span>
                 </div>
                 <span className="text-xs font-medium text-white/95 whitespace-nowrap shrink-0">
@@ -446,7 +448,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                 </div>
 
                 <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-white text-balance">
-                  Celebrate Christmas night with festive savings on Crysglide.
+                  Christmas Sale price drop is live on Crysglide.
                 </h2>
 
                 <div className="flex flex-wrap items-baseline gap-3">
@@ -469,10 +471,31 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                 </div>
 
                 <p className="text-sm text-white/80 leading-relaxed max-w-xl">
-                  {HOLIDAY_COUPON_CODE
-                    ? `Use coupon code ${HOLIDAY_COUPON_CODE} at Razorpay checkout for your extra Christmas discount. Discreet 2–7 day delivery across India.`
-                    : 'Extra Christmas coupon offers apply securely at Razorpay checkout—with UPI, cards, and COD available plus discreet 2–7 day delivery across India.'}
+                  {featuredSavings && featuredCompareAt
+                    ? `Christmas Sale discount already applied—save ${formatMoney(featuredSavings)}${featuredDiscountPct !== null ? ` (${featuredDiscountPct}% OFF)` : ''} directly off ${formatMoney(featuredCompareAt)}. No coupon needed.`
+                    : 'Christmas Sale pricing is already applied—no coupon needed.'}{' '}
+                  {featuredPrepaidPrice
+                    ? `Pay online (UPI, cards, or netbanking) at Razorpay checkout and get ₹${PREPAID_DISCOUNT_AMOUNT} extra off—only ${formatMoney(featuredPrepaidPrice)} charged.`
+                    : 'UPI, cards, and COD available with discreet 2–7 day delivery across India.'}
                 </p>
+
+                {featuredPrepaidPrice && (
+                  <div className="inline-flex items-center gap-2 rounded-lg bg-leaf-700/35 border border-mint-200/40 px-3.5 py-2 text-xs font-medium text-mint-200 w-fit">
+                    <span
+                      className="material-symbols-outlined text-[16px] shrink-0"
+                      aria-hidden="true"
+                    >
+                      verified
+                    </span>
+                    <span>
+                      Prepaid price at checkout:{' '}
+                      <strong className="font-mono font-bold text-white tabular-nums">
+                        {formatMoney(featuredPrepaidPrice)}
+                      </strong>{' '}
+                      (₹{PREPAID_DISCOUNT_AMOUNT} off automatically on online payment)
+                    </span>
+                  </div>
+                )}
 
                 <div className="flex flex-wrap items-center gap-3 pt-1">
                   <a
@@ -483,7 +506,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                     }}
                     className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md bg-crimson-600 hover:bg-crimson-700 text-white font-display text-sm font-semibold btn-holiday-shimmer transition-colors whitespace-nowrap"
                   >
-                    <span>Claim Christmas Offer</span>
+                    <span>Shop Christmas Sale</span>
                     <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                       arrow_forward
                     </span>
@@ -726,6 +749,23 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                   <p className="text-xs text-ink-subtle">
                     Discreet pan-India shipping in 2–7 days
                   </p>
+                  {featuredPrepaidPrice && (
+                    <div className="rounded-lg bg-mint-100 border border-leaf-600/30 px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-pine-950 leading-relaxed">
+                      <span
+                        className="material-symbols-outlined text-[16px] text-leaf-700 shrink-0 mt-0.5"
+                        aria-hidden="true"
+                      >
+                        verified
+                      </span>
+                      <span>
+                        <strong className="font-semibold text-leaf-700">
+                          Pay just {formatMoney(featuredPrepaidPrice)} on prepaid
+                        </strong>{' '}
+                        — extra ₹{PREPAID_DISCOUNT_AMOUNT} off applies automatically when you pay
+                        via UPI, cards, or netbanking at checkout.
+                      </span>
+                    </div>
+                  )}
                   {HOLIDAY_THEME_ENABLED && (
                     <div className="rounded-lg bg-gold-100 border border-gold-400/60 px-3 py-2 flex items-center gap-2 text-xs font-medium text-pine-950">
                       <span
@@ -735,9 +775,9 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                         local_offer
                       </span>
                       <span>
-                        {HOLIDAY_COUPON_CODE
-                          ? `Apply ${HOLIDAY_COUPON_CODE} at Razorpay checkout`
-                          : 'Apply your Christmas coupon at Razorpay checkout'}
+                        {featuredSavings && featuredCompareAt
+                          ? `Christmas Sale price drop · Save ${formatMoney(featuredSavings)} automatically`
+                          : 'Christmas Sale price already applied · No coupon needed'}
                       </span>
                     </div>
                   )}
@@ -1107,8 +1147,8 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
               </h2>
             </div>
             <p className="text-sm text-white/80 max-w-sm leading-relaxed">
-              An honest look at how a reusable crystal pad used with a little water differs from
-              everyday grooming options.
+              An honest look at how a reusable dry-skin crystal pad differs from everyday grooming
+              options.
             </p>
           </div>
 
@@ -1154,7 +1194,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
         </div>
       </section>
 
-      {/* 6. Interactive 3-Step Water-Prep Ritual */}
+      {/* 6. Interactive 3-Step Dry-Skin Ritual */}
       <section id="how-it-works" className="py-16 lg:py-24 bg-surface border-b border-border-hairline">
         <div className="max-w-7xl mx-auto px-4 sm:px-8 flex flex-col gap-12">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -1163,7 +1203,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                 The 3-step ritual
               </span>
               <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.02em] text-pine-950 text-balance">
-                Just a little water, ready in minutes.
+                Simple, dry, and ready in minutes.
               </h2>
             </div>
 
@@ -1319,7 +1359,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
               </div>
               <p className="text-xs text-ink-muted leading-relaxed">
                 {allChecked
-                  ? 'Remember to stop right away if any irritation occurs. Rinse the pad clean with water afterwards.'
+                  ? 'Remember to stop right away if any irritation occurs. Keep the pad clean and dry afterwards.'
                   : 'Check off all 5 reminders to confirm your skin is prepped safely.'}
               </p>
               {checkedCount > 0 && (
@@ -1397,8 +1437,8 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
               <p className="text-base text-ink-muted leading-relaxed max-w-prose">
                 Ripkart started with one straightforward idea: everyday grooming for fine arm and
                 leg hair should not require sharp disposable blades, smelly creams, or messy wax
-                sessions. We keep things transparent—clear water-prep instructions, honest limits,
-                and discreet shipping across India.
+                sessions. We keep things transparent—clear dry-skin instructions, honest limits, and
+                discreet shipping across India.
               </p>
             </div>
 
@@ -1406,13 +1446,13 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
               <div className="rounded-xl bg-cobalt-50 border border-cobalt-100 p-4 flex flex-col gap-1.5">
                 <h3 className="font-display text-sm font-semibold text-cobalt-700">No sharp blades</h3>
                 <p className="text-xs text-ink-muted leading-relaxed">
-                  Smooths fine hair gently after applying a little clean water.
+                  Smooths fine hair using a crystal-textured dry surface.
                 </p>
               </div>
               <div className="rounded-xl bg-mint-100 border border-mint-200 p-4 flex flex-col gap-1.5">
                 <h3 className="font-display text-sm font-semibold text-leaf-700">Easy to keep clean</h3>
                 <p className="text-xs text-ink-muted leading-relaxed">
-                  Rinse off residue with water between uses—no refills needed.
+                  Wipe off residue and store dry between uses—no refills.
                 </p>
               </div>
               <div className="rounded-xl bg-amber-50 border border-amber-100 p-4 flex flex-col gap-1.5">

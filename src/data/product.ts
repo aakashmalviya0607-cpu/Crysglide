@@ -9,14 +9,14 @@ export const BRAND_LOGOS = {
 
 export const HERO_IMAGE = {
   src: '/assets/aistudio/Metallic_Blue_Exfoliating_Device_in_Bathroom_967da28c.png',
-  alt: 'Hand gently gliding the metallic blue Crysglide crystal-textured hair removal pad across a lightly dampened forearm in a bright marble bathroom',
+  alt: 'Hand gently gliding the metallic blue Crysglide crystal-textured hair removal pad across a dry forearm in a bright marble bathroom',
   fallbackLabel: 'Crysglide Crystal Pad',
 };
 
 export const MISSION_IMAGE = {
   src: missionFlatlayImg,
   alt: 'Clean white and mint cotton towels beside a plain unscented moisturizer bottle and fresh eucalyptus leaves on sunlit blue terrazzo',
-  fallbackLabel: 'Gentle water prep and calm aftercare',
+  fallbackLabel: 'Dry-skin prep and calm aftercare',
 };
 
 export const QUICK_BENEFITS = [
@@ -27,15 +27,15 @@ export const QUICK_BENEFITS = [
     tone: 'cobalt' as const,
   },
   {
-    icon: 'water_drop',
-    title: 'Just add water',
-    desc: 'Lightly wet your skin with water before rubbing—no foam or chemical creams.',
+    icon: 'wb_sunny',
+    title: 'Dry skin only',
+    desc: 'Use without water, soap, oil, foam, or chemical creams.',
     tone: 'amber' as const,
   },
   {
     icon: 'autorenew',
     title: 'Reusable design',
-    desc: 'Rinse clean under water after each use and reuse—no refills or charging.',
+    desc: 'Wipe clean, keep dry, and reuse—no refills or charging.',
     tone: 'mint' as const,
   },
   {
@@ -66,8 +66,8 @@ export const FIT_CHECK_ITEMS: FitCheckItem[] = [
     verdict: 'best',
     headline: 'Best fit · Fine arm hair',
     summary:
-      'Designed specifically for fine hair on clean arms lightly dampened with water. Hold the pad flat and rub in gentle, small circles.',
-    tip: 'Apply a little water first, patch test a small spot, and moisturize lightly afterwards.',
+      'Designed specifically for fine hair on clean, completely dry arms. Hold the pad flat and glide in gentle, small circles.',
+    tip: 'Patch test a small spot first and moisturize lightly after wiping away residue.',
   },
   {
     id: 'legs',
@@ -76,18 +76,8 @@ export const FIT_CHECK_ITEMS: FitCheckItem[] = [
     verdict: 'best',
     headline: 'Best fit · Fine leg hair',
     summary:
-      'Works smoothly across lower and upper legs with fine hair once lightly wet with water. Stop when an area feels smooth instead of repeating over the same spot.',
+      'Works smoothly across dry lower and upper legs with fine hair. Stop once an area feels smooth instead of going over the same spot repeatedly.',
     tip: 'Keep pressure feather-light—pressing hard can cause temporary redness.',
-  },
-  {
-    id: 'damp',
-    label: 'Lightly wet skin',
-    icon: 'water_drop',
-    verdict: 'best',
-    headline: 'Yes · Always use with water',
-    summary:
-      'Applying a little clean water to your skin before rubbing helps the crystal-textured pad glide smoothly and reduces irritation.',
-    tip: 'Keep skin lightly damp—no harsh soap, foam, or chemical hair removal cream needed.',
   },
   {
     id: 'face',
@@ -98,6 +88,16 @@ export const FIT_CHECK_ITEMS: FitCheckItem[] = [
     summary:
       'Facial skin is much more delicate than arms and legs. Do not use this grooming pad on your face.',
     tip: 'Stick strictly to fine hair on arms and legs.',
+  },
+  {
+    id: 'shower',
+    label: 'Wet skin / shower',
+    icon: 'shower',
+    verdict: 'avoid',
+    headline: 'Avoid · Dry skin only',
+    summary:
+      'Water, soap, oil, lotion, or cream flatten fine hair and prevent the crystal-textured surface from gripping cleanly.',
+    tip: 'Use before showering or wait until skin is completely towel-dried.',
   },
   {
     id: 'irritated',
@@ -124,30 +124,30 @@ export const FIT_CHECK_ITEMS: FitCheckItem[] = [
 export const RITUAL_STEPS = [
   {
     number: '01',
-    title: 'Dampen skin with water',
-    shortDesc: 'Apply a little clean water to your skin before rubbing.',
+    title: 'Prep dry skin',
+    shortDesc: 'Clean, completely dry skin—no soap, oil, or lotion.',
     detail:
-      'Always start by making your arms or legs lightly wet with plain water. This helps the crystal-textured pad glide comfortably and prevents irritation.',
-    tip: 'Skip harsh foams or chemical creams—just a little clean water is enough.',
-    icon: 'water_drop',
+      'Water or creams flatten fine hair against your skin and stop the crystal surface from gripping. Always start on clean, completely towel-dried arms or legs.',
+    tip: 'Best done before showering or after drying off completely.',
+    icon: 'wb_sunny',
     accent: 'amber' as const,
   },
   {
     number: '02',
-    title: 'Rub in light circles',
+    title: 'Glide in light circles',
     shortDesc: 'Hold flat and move gently with feather-light pressure.',
     detail:
-      'Let the crystal-textured surface do the work. Use slow, small circular motions on lightly damp skin without pressing down hard—stop once the area feels smooth.',
+      'Let the crystal-textured surface do the work. Use slow, small circular motions without pressing down hard—stop once the area feels smooth.',
     tip: 'Never press firmly or go over the same spot repeatedly.',
     icon: 'motion_photos_on',
     accent: 'cobalt' as const,
   },
   {
     number: '03',
-    title: 'Rinse & moisturize',
-    shortDesc: 'Rinse your skin and pad with water, then apply a light lotion.',
+    title: 'Moisturize & store dry',
+    shortDesc: 'Wipe away residue, apply a light lotion, and keep it dry.',
     detail:
-      'Wash off fine residue with clean water, soothe your skin with a gentle moisturizer, and rinse the pad clean so it is ready for your next session.',
+      'Wipe off any fine surface residue, calm your skin with a gentle moisturizer, and keep the pad stored clean and dry for your next session.',
     tip: 'Ready to reuse—no blade refills, foam, or charging needed.',
     icon: 'clean_hands',
     accent: 'mint' as const,
@@ -169,7 +169,7 @@ export const COMPARISON_ROWS = [
   },
   {
     feature: 'Prep & mess',
-    crysglide: 'Just a little water · zero foam',
+    crysglide: 'Dry skin · zero foam',
     razors: 'Water & shaving gel',
     wax: 'Heating & sticky residue',
   },
@@ -212,8 +212,8 @@ export const TRUST_HIGHLIGHTS = [
 
 export const FIRST_GLIDE_CHECKLIST = [
   {
-    id: 'water',
-    label: 'I have applied a little clean water so my skin is lightly wet before rubbing.',
+    id: 'dry',
+    label: 'My skin is clean and completely dry (no water, soap, oil, or lotion).',
   },
   {
     id: 'area',
@@ -229,36 +229,32 @@ export const FIRST_GLIDE_CHECKLIST = [
   },
   {
     id: 'light',
-    label: 'I will use light circular motions, rinse clean, and moisturize afterwards.',
+    label: 'I will use light circular motions and moisturize afterwards.',
   },
 ];
 
 export const HOW_TO_USE_STEPS = [
-  { step: 'Step 01', text: 'Apply a little clean water so your skin is lightly wet before starting.', fullWidth: false },
-  { step: 'Step 02', text: 'Hold the pad flat against your damp skin.', fullWidth: false },
+  { step: 'Step 01', text: 'Start with clean, completely dry skin.', fullWidth: false },
+  { step: 'Step 02', text: 'Hold the pad flat against the skin.', fullWidth: false },
   {
     step: 'Step 03',
-    text: "Rub gently in small circular motions with light pressure. Don't press hard.",
+    text: "Glide gently in small circular motions with light pressure. Don't press hard.",
     fullWidth: false,
   },
   {
     step: 'Step 04',
-    text: 'Stop when the area feels smooth and rinse off any residue with water.',
+    text: 'Stop when the area feels smooth and wipe off any residue.',
     fullWidth: false,
   },
-  {
-    step: 'Step 05',
-    text: 'Apply a gentle moisturizer afterwards and rinse the pad clean between uses.',
-    fullWidth: true,
-  },
+  { step: 'Step 05', text: 'Moisturize afterwards and keep the pad stored dry.', fullWidth: true },
 ];
 
 export const SAFETY_GUIDELINES = [
   {
-    icon: 'water_drop',
-    colorClass: 'text-cobalt-600',
-    boldPrefix: 'Always dampen first.',
-    text: ' Apply a little clean water to your skin before rubbing to help prevent irritation.',
+    icon: 'info',
+    colorClass: 'text-coral-600',
+    boldPrefix: 'Dry skin only.',
+    text: ' Do not use on wet skin or with water, soap, or cream.',
   },
   {
     icon: 'check_circle',
@@ -303,42 +299,41 @@ export const FAQ_ITEMS: {
   {
     question: 'Does it feel like a razor or hair removal cream?',
     answer:
-      'Not at all. There are no sharp blades or harsh chemical smells. Simply apply a little water to your skin and use light circular motions—leaving skin smooth without blade nicks.',
+      'Not at all. There are no sharp blades or harsh chemical smells. It uses a fine crystal-textured surface on dry skin with light circular motions—leaving skin smooth without blade nicks.',
     category: 'usage',
     defaultOpen: true,
   },
   {
     question: 'Is it painful to use?',
     answer:
-      "It shouldn't hurt when you dampen your skin with a little water and use light pressure. Pressing hard or going over the same spot repeatedly can cause redness, so always use a gentle touch.",
+      "It shouldn't hurt when used with light pressure on completely dry skin. Pressing hard or going over the same spot repeatedly can cause redness, so always use a gentle touch.",
     category: 'safety',
     defaultOpen: false,
   },
   {
     question: 'Which areas does it work best on?',
     answer:
-      'It works best on fine arm and leg hair when skin is lightly wet with water. It is not designed for thick or coarse hair, and you should avoid using it on the face.',
+      'It works best on fine arm and leg hair. It is not designed for thick or coarse hair, and you should avoid using it on the face.',
     category: 'usage',
     defaultOpen: false,
   },
   {
     question: 'Can both men and women use it?',
     answer:
-      'Yes—anyone looking to groom fine arm and leg hair with just a little water can use it. Check the available options on the product page for packs.',
+      'Yes—anyone looking to groom fine arm and leg hair on dry skin can use it. Check the available options on the product page for packs.',
     category: 'usage',
     defaultOpen: false,
   },
   {
-    question: 'Do I need to apply water before using it?',
-    answer:
-      'Yes. Lightly wet your skin with a little clean water before rubbing in small circles. This helps the pad glide smoothly and lowers the chance of irritation.',
+    question: 'Can I use it in the shower?',
+    answer: 'No. For the crystal texture to grip fine hair cleanly, use it on dry skin only.',
     category: 'safety',
     defaultOpen: false,
   },
   {
     question: 'When should I avoid using it?',
     answer:
-      'Avoid use on the face, broken, sunburnt or irritated skin, cuts, moles, or rashes. Always dampen your skin first, patch test a small area, and stop immediately if irritation occurs.',
+      'Avoid use on the face, broken, sunburnt or irritated skin, cuts, moles, or rashes. Always patch test first and stop using immediately if irritation occurs.',
     category: 'safety',
     defaultOpen: false,
   },
@@ -352,7 +347,7 @@ export const FAQ_ITEMS: {
   {
     question: 'How long does one pad last?',
     answer:
-      'It is reusable—its lifespan depends on how frequently you use it and how well you rinse and keep it clean between sessions.',
+      'It is reusable—its lifespan depends on how frequently you use it and how well you keep it clean and dry between sessions.',
     category: 'usage',
     defaultOpen: false,
   },

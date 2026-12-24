@@ -1,7 +1,11 @@
 import React, { useEffect, useRef } from 'react';
 import { BRAND_LOGOS } from '../data/product';
 import { formatMoney, isSafeHttpsUrl, ShopifyCart } from '../lib/shopify';
-import { HOLIDAY_COUPON_CODE, HOLIDAY_THEME_ENABLED } from '../data/holiday';
+import {
+  HOLIDAY_THEME_ENABLED,
+  PREPAID_DISCOUNT_AMOUNT,
+  getPrepaidPrice,
+} from '../data/holiday';
 import { ResilientImage } from './ResilientImage';
 
 interface BagModalProps {
@@ -57,6 +61,7 @@ export const BagModal: React.FC<BagModalProps> = ({
   const hasLines = lines.length > 0;
   const safeCheckoutUrl = cart && isSafeHttpsUrl(cart.checkoutUrl) ? cart.checkoutUrl : null;
   const subtotalText = cart ? formatMoney(cart.cost.subtotalAmount) : '₹0';
+  const prepaidSubtotal = cart && hasLines ? getPrepaidPrice(cart.cost.subtotalAmount) : null;
   const checkoutTarget = getCheckoutTarget();
 
   return (
@@ -128,9 +133,7 @@ export const BagModal: React.FC<BagModalProps> = ({
           </span>
           <span>
             {HOLIDAY_THEME_ENABLED
-              ? HOLIDAY_COUPON_CODE
-                ? `Christmas offer: apply code ${HOLIDAY_COUPON_CODE} at Razorpay checkout`
-                : 'Extra Christmas coupons apply at Razorpay checkout · 2–7 day delivery'
+              ? 'Christmas Sale price drop applied · Discreet 2–7 day delivery'
               : 'Discreet pan-India delivery · Arrives in 2–7 days'}
           </span>
         </div>
@@ -262,14 +265,38 @@ export const BagModal: React.FC<BagModalProps> = ({
 
         {/* Footer CTA */}
         <footer className="px-6 py-5 border-t border-border-hairline bg-cobalt-50 flex flex-col gap-4">
-          <div className="flex items-baseline justify-between gap-4">
-            <div>
-              <span className="font-display text-sm font-semibold text-pine-950">Subtotal</span>
-              <p className="text-xs text-ink-subtle">Taxes &amp; offers applied at checkout</p>
+          <div className="flex flex-col gap-2.5">
+            <div className="flex items-baseline justify-between gap-4">
+              <div>
+                <span className="font-display text-sm font-semibold text-pine-950">Subtotal</span>
+                <p className="text-xs text-ink-subtle">Taxes &amp; shipping calculated at checkout</p>
+              </div>
+              <span className="font-mono text-xl font-semibold text-pine-950 tabular-nums">
+                {subtotalText}
+              </span>
             </div>
-            <span className="font-mono text-xl font-semibold text-pine-950 tabular-nums">
-              {subtotalText}
-            </span>
+
+            {prepaidSubtotal && (
+              <div className="rounded-lg bg-mint-100 border border-leaf-600/30 px-3.5 py-2.5 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-xs text-pine-950 leading-snug">
+                  <span
+                    className="material-symbols-outlined text-[16px] text-leaf-700 shrink-0"
+                    aria-hidden="true"
+                  >
+                    verified
+                  </span>
+                  <span>
+                    <strong className="font-semibold text-leaf-700">
+                      Extra ₹{PREPAID_DISCOUNT_AMOUNT} off prepaid
+                    </strong>{' '}
+                    when paying via UPI, cards, or netbanking
+                  </span>
+                </div>
+                <span className="font-mono text-sm font-bold text-leaf-700 tabular-nums shrink-0">
+                  {formatMoney(prepaidSubtotal)}
+                </span>
+              </div>
+            )}
           </div>
 
           {hasLines && safeCheckoutUrl ? (

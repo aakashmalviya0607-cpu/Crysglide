@@ -24,10 +24,11 @@ import {
 import { SantaSleigh } from '../components/SantaSleigh';
 import { HolidayCountdown } from '../components/HolidayCountdown';
 import {
-  HOLIDAY_COUPON_CODE,
   HOLIDAY_IMAGES,
   HOLIDAY_THEME_ENABLED,
+  PREPAID_DISCOUNT_AMOUNT,
   getDiscountPercent,
+  getPrepaidPrice,
 } from '../data/holiday';
 
 interface ProductPageProps {
@@ -203,6 +204,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
     amount: String(Number(activePrice.amount) * selectedQty),
     currencyCode: activePrice.currencyCode,
   };
+  const prepaidTotalPrice = getPrepaidPrice(totalLinePrice);
 
   return (
     <main
@@ -391,7 +393,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
               >
                 {[
                   { label: '0 blades', sub: 'No sharp edges', tone: 'text-gold-300' },
-                  { label: 'Add water', sub: 'Dampen skin first', tone: 'text-mint-200' },
+                  { label: 'Dry skin', sub: 'No foam or water', tone: 'text-mint-200' },
                   { label: 'Razorpay', sub: 'UPI, cards & COD', tone: 'text-cobalt-100' },
                   { label: '2–7 days', sub: 'Discreet shipping', tone: 'text-coral-100' },
                 ].map((spec) => (
@@ -498,6 +500,23 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                   <p className="text-xs text-ink-subtle">
                     Inclusive of all taxes · Discreet pan-India delivery in 2–7 days
                   </p>
+                  {prepaidTotalPrice && (
+                    <div className="mt-1 rounded-xl bg-mint-100 border border-leaf-600/30 px-4 py-3 flex items-start gap-2.5 text-xs text-pine-950 leading-relaxed">
+                      <span
+                        className="material-symbols-outlined text-[18px] text-leaf-700 shrink-0 mt-0.5"
+                        aria-hidden="true"
+                      >
+                        verified
+                      </span>
+                      <span>
+                        <strong className="font-semibold text-leaf-700">
+                          Only {formatMoney(prepaidTotalPrice)} charged on prepaid orders
+                        </strong>{' '}
+                        — when you proceed to checkout and pay via UPI, cards, or netbanking, an
+                        extra ₹{PREPAID_DISCOUNT_AMOUNT} discount applies automatically.
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Live Christmas Countdown inside sleek dark strip */}
@@ -512,9 +531,9 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                         featured_seasonal_and_gifts
                       </span>
                       <span>
-                        {HOLIDAY_COUPON_CODE
-                          ? `Apply coupon ${HOLIDAY_COUPON_CODE} at Razorpay checkout.`
-                          : 'Extra Christmas coupons apply securely at Razorpay checkout.'}
+                        {savings && activeCompareAt
+                          ? `Christmas Sale price drop: down from ${formatMoney(activeCompareAt)} to ${formatMoney(activePrice)} — no coupon needed.`
+                          : 'Christmas Sale price already applied — no coupon needed.'}
                       </span>
                     </div>
                   </div>
@@ -797,8 +816,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                 HOLIDAY_THEME_ENABLED ? 'text-white/75' : 'text-ink-muted'
               }`}
             >
-              Follow these simple steps—apply a little clean water first for gentle sessions with
-              no blades or cream.
+              Follow these simple steps for clean, dry, gentle sessions with no blades or cream.
             </p>
           </div>
 
@@ -986,9 +1004,11 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                     Ready to order {product.title}?
                   </h2>
                   <p className="text-sm text-white/80">
-                    {HOLIDAY_COUPON_CODE
-                      ? `Use code ${HOLIDAY_COUPON_CODE} at Razorpay checkout. Discreet delivery across India in 2–7 days.`
-                      : 'Pay safely via UPI, cards, or COD with Razorpay. Discreet delivery across India in 2–7 days.'}
+                    Christmas Sale pricing is already applied—no coupon needed.
+                    {prepaidTotalPrice
+                      ? ` Pay online via UPI, cards, or netbanking at checkout and only ${formatMoney(prepaidTotalPrice)} is charged (₹${PREPAID_DISCOUNT_AMOUNT} prepaid discount).`
+                      : ' Pay safely via UPI, cards, or COD with Razorpay.'}{' '}
+                    Discreet delivery across India in 2–7 days.
                   </p>
                 </div>
                 <button
@@ -1086,7 +1106,9 @@ export const ProductPage: React.FC<ProductPageProps> = ({
               HOLIDAY_THEME_ENABLED ? 'text-white/75' : 'text-ink-subtle'
             }`}
           >
-            {product.title}
+            {prepaidTotalPrice
+              ? `${formatMoney(prepaidTotalPrice)} prepaid (₹${PREPAID_DISCOUNT_AMOUNT} off at checkout)`
+              : product.title}
           </span>
         </div>
 
