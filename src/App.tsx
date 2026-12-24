@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppView } from './data/product';
 import { getPolicyDocument, isPolicySlug, PolicySlug } from './data/policies';
 import {
@@ -22,6 +22,12 @@ import { StorefrontPage } from './pages/StorefrontPage';
 import { ProductPage } from './pages/ProductPage';
 import { PolicyPage } from './pages/PolicyPage';
 import { Snowfall } from './components/Snowfall';
+import {
+  trackAddToCart,
+  trackInitiateCheckout,
+  trackPageView,
+  trackViewContent,
+} from './lib/metaPixel';
 
 const CART_ID_STORAGE_KEY = 'ripkart_shopify_cart_id';
 
@@ -176,6 +182,27 @@ export default function App() {
     }
   }, [view, activeProduct, activePolicySlug]);
 
+  const hasTrackedInitialPageViewRef = useRef(false);
+  useEffect(() => {
+    if (!hasTrackedInitialPageViewRef.current) {
+      hasTrackedInitialPageViewRef.current = true;
+      return;
+    }
+    trackPageView();
+  }, [view, activeProductHandle, activePolicySlug]);
+
+  const lastViewedProductIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (view === 'product' && activeProduct) {
+      if (lastViewedProductIdRef.current !== activeProduct.id) {
+        lastViewedProductIdRef.current = activeProduct.id;
+        trackViewContent(activeProduct);
+      }
+    } else {
+      lastViewedProductIdRef.current = null;
+    }
+  }, [view, activeProduct]);
+
   useEffect(() => {
     const handleHashChange = () => {
       const next = parseHashRoute();
@@ -252,6 +279,10 @@ export default function App() {
         }
         saveCartId(updatedCart.id);
         setCart(updatedCart);
+        const ownerProduct = products.find((p) =>
+          p.variants.some((v) => v.id === variant.id),
+        );
+        trackAddToCart(variant, qty, ownerProduct?.title);
       } catch {
         setCartError('Could not add this item to your bag right now. Please try again.');
         setIsBagOpen(true);
@@ -259,7 +290,7 @@ export default function App() {
         setIsUpdatingCart(false);
       }
     },
-    [cart]
+    [cart, products]
   );
 
   const handleUpdateLineQty = useCallback(
@@ -306,6 +337,7 @@ export default function App() {
           : await createCart(variant.id, qty);
         saveCartId(nextCart.id);
         setCart(nextCart);
+        trackInitiateCheckout(nextCart);
 
         const isEmbedded = (() => {
           try {
@@ -351,7 +383,10 @@ export default function App() {
           onNavigate={handleNavigate}
           onOpenProduct={handleOpenProduct}
           onAddVariantToBag={handleAddVariantToBag}
-          onOpenQuickView={(product, variant) => setQuickViewTarget({ product, variant })}
+          onOpenQuickView={(product, variant) => {
+            trackViewContent(product, variant);
+            setQuickViewTarget({ product, variant });
+          }}
         />
       ) : view === 'policy' ? (
         <PolicyPage

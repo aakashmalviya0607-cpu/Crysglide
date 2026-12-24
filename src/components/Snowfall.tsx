@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { HOLIDAY_THEME_ENABLED } from '../data/holiday';
+import { HOLIDAY_THEME_ENABLED, IS_NEW_YEAR } from '../data/holiday';
 
 interface Flake {
   id: number;
@@ -40,7 +40,13 @@ export const Snowfall: React.FC = () => {
       {flakes.map((flake) => (
         <span
           key={flake.id}
-          className="snow-flake absolute top-[-12px] rounded-full bg-white"
+          className={`snow-flake absolute top-[-12px] rounded-full ${
+            IS_NEW_YEAR
+              ? flake.id % 2 === 0
+                ? 'bg-gold-300'
+                : 'bg-gold-100'
+              : 'bg-white'
+          }`}
           style={
             {
               left: flake.left,

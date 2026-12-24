@@ -26,10 +26,12 @@ import { ResilientImage } from '../components/ResilientImage';
 import { getShortProductSummary } from '../components/FormattedDescription';
 import { SantaSleigh } from '../components/SantaSleigh';
 import { HolidayCountdown } from '../components/HolidayCountdown';
+import { PrepaidVsCodCard } from '../components/PrepaidVsCodCard';
 import {
   HOLIDAY_IMAGES,
   HOLIDAY_THEME_ENABLED,
   PREPAID_DISCOUNT_AMOUNT,
+  SEASON_COPY,
   getDiscountPercent,
   getPrepaidPrice,
 } from '../data/holiday';
@@ -248,7 +250,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                   >
                     auto_awesome
                   </span>
-                  <span>Christmas Night Sale</span>
+                  <span>{SEASON_COPY.kicker}</span>
                 </div>
               )}
 
@@ -283,8 +285,8 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                 >
                   <span>
                     {featuredProduct && featuredPrice
-                      ? `Shop Christmas Sale · ${formatMoney(featuredPrice)}`
-                      : 'Explore Christmas Sale'}
+                      ? `${SEASON_COPY.heroCta} · ${formatMoney(featuredPrice)}`
+                      : SEASON_COPY.heroCta}
                   </span>
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     arrow_forward
@@ -444,11 +446,11 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                   >
                     featured_seasonal_and_gifts
                   </span>
-                  <span>Holiday Gift Event</span>
+                  <span>{SEASON_COPY.bannerKicker}</span>
                 </div>
 
                 <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-white text-balance">
-                  Christmas Sale price drop is live on Crysglide.
+                  {SEASON_COPY.bannerHeadline}
                 </h2>
 
                 <div className="flex flex-wrap items-baseline gap-3">
@@ -472,8 +474,8 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
 
                 <p className="text-sm text-white/80 leading-relaxed max-w-xl">
                   {featuredSavings && featuredCompareAt
-                    ? `Christmas Sale discount already applied—save ${formatMoney(featuredSavings)}${featuredDiscountPct !== null ? ` (${featuredDiscountPct}% OFF)` : ''} directly off ${formatMoney(featuredCompareAt)}. No coupon needed.`
-                    : 'Christmas Sale pricing is already applied—no coupon needed.'}{' '}
+                    ? `${SEASON_COPY.saleDropNote} discount already applied—save ${formatMoney(featuredSavings)}${featuredDiscountPct !== null ? ` (${featuredDiscountPct}% OFF)` : ''} directly off ${formatMoney(featuredCompareAt)}. No coupon needed.`
+                    : `${SEASON_COPY.saleDropNote} pricing is already applied—no coupon needed.`}{' '}
                   {featuredPrepaidPrice
                     ? `Pay online (UPI, cards, or netbanking) at Razorpay checkout and get ₹${PREPAID_DISCOUNT_AMOUNT} extra off—only ${formatMoney(featuredPrepaidPrice)} charged.`
                     : 'UPI, cards, and COD available with discreet 2–7 day delivery across India.'}
@@ -506,7 +508,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                     }}
                     className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md bg-crimson-600 hover:bg-crimson-700 text-white font-display text-sm font-semibold btn-holiday-shimmer transition-colors whitespace-nowrap"
                   >
-                    <span>Shop Christmas Sale</span>
+                    <span>{SEASON_COPY.heroCta}</span>
                     <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                       arrow_forward
                     </span>
@@ -539,7 +541,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                   HOLIDAY_THEME_ENABLED ? 'text-gold-300' : 'text-cobalt-600'
                 }`}
               >
-                {HOLIDAY_THEME_ENABLED ? 'Christmas featured essential' : 'Featured essential'}
+                {HOLIDAY_THEME_ENABLED ? SEASON_COPY.featuredLabel : 'Featured essential'}
               </span>
               <h2
                 className={`font-display text-3xl sm:text-4xl font-semibold tracking-[-0.02em] text-balance ${
@@ -749,23 +751,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                   <p className="text-xs text-ink-subtle">
                     Discreet pan-India shipping in 2–7 days
                   </p>
-                  {featuredPrepaidPrice && (
-                    <div className="rounded-lg bg-mint-100 border border-leaf-600/30 px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-pine-950 leading-relaxed">
-                      <span
-                        className="material-symbols-outlined text-[16px] text-leaf-700 shrink-0 mt-0.5"
-                        aria-hidden="true"
-                      >
-                        verified
-                      </span>
-                      <span>
-                        <strong className="font-semibold text-leaf-700">
-                          Pay just {formatMoney(featuredPrepaidPrice)} on prepaid
-                        </strong>{' '}
-                        — extra ₹{PREPAID_DISCOUNT_AMOUNT} off applies automatically when you pay
-                        via UPI, cards, or netbanking at checkout.
-                      </span>
-                    </div>
-                  )}
+                  <PrepaidVsCodCard price={featuredPrice} variant="compact" />
                   {HOLIDAY_THEME_ENABLED && (
                     <div className="rounded-lg bg-gold-100 border border-gold-400/60 px-3 py-2 flex items-center gap-2 text-xs font-medium text-pine-950">
                       <span
@@ -776,8 +762,8 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                       </span>
                       <span>
                         {featuredSavings && featuredCompareAt
-                          ? `Christmas Sale price drop · Save ${formatMoney(featuredSavings)} automatically`
-                          : 'Christmas Sale price already applied · No coupon needed'}
+                          ? `${SEASON_COPY.saleDropNote} price drop · Save ${formatMoney(featuredSavings)} automatically`
+                          : `${SEASON_COPY.saleDropNote} price already applied · No coupon needed`}
                       </span>
                     </div>
                   )}
@@ -889,6 +875,15 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                 </div>
               </div>
             </article>
+          )}
+
+          {/* Prepaid vs COD Savings Comparison Card */}
+          {featuredProduct && featuredPrice && (
+            <PrepaidVsCodCard
+              price={featuredPrice}
+              variant="full"
+              darkSurface={HOLIDAY_THEME_ENABLED}
+            />
           )}
 
           {/* Additional Catalog Grid (shown only when >1 product is published) */}

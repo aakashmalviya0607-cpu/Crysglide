@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
 import { AppView, BRAND_LOGOS } from '../data/product';
-import { HOLIDAY_THEME_ENABLED, PREPAID_DISCOUNT_AMOUNT } from '../data/holiday';
+import {
+  HOLIDAY_THEME_ENABLED,
+  PREPAID_DISCOUNT_AMOUNT,
+  SEASON_COPY,
+} from '../data/holiday';
 
 interface HeaderProps {
   view: AppView;
@@ -29,7 +33,7 @@ export const Header: React.FC<HeaderProps> = ({
         >
           <div className="flex-1 text-center truncate">
             {HOLIDAY_THEME_ENABLED
-              ? `Christmas Sale price drop is live · Extra ₹${PREPAID_DISCOUNT_AMOUNT} off on prepaid orders at checkout · 2–7 day delivery`
+              ? `${SEASON_COPY.saleName} price drop is live · Extra ₹${PREPAID_DISCOUNT_AMOUNT} off on prepaid orders at checkout · 2–7 day delivery`
               : `Extra ₹${PREPAID_DISCOUNT_AMOUNT} off on prepaid orders at checkout · Discreet pan-India delivery in 2–7 days`}
           </div>
           <button

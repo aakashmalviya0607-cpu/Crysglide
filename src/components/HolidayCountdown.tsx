@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CHRISTMAS_TARGET_ISO } from '../data/holiday';
+import { SEASON_COPY } from '../data/holiday';
 
 interface TimeLeft {
   days: number;
@@ -10,7 +10,7 @@ interface TimeLeft {
 }
 
 function getTimeLeft(): TimeLeft {
-  const diff = new Date(CHRISTMAS_TARGET_ISO).getTime() - Date.now();
+  const diff = new Date(SEASON_COPY.countdownTargetIso).getTime() - Date.now();
   if (!Number.isFinite(diff) || diff <= 0) {
     return { days: 0, hours: 0, minutes: 0, seconds: 0, arrived: true };
   }
@@ -41,7 +41,7 @@ export const HolidayCountdown: React.FC = () => {
         <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
           celebration
         </span>
-        <span>Merry Christmas! Festive deals are live now.</span>
+        <span>{SEASON_COPY.arrivedMessage}</span>
       </div>
     );
   }
@@ -56,10 +56,10 @@ export const HolidayCountdown: React.FC = () => {
   return (
     <div
       className="flex flex-wrap items-center gap-3"
-      aria-label="Countdown to end of Christmas Day"
+      aria-label={SEASON_COPY.countdownAria}
     >
       <span className="text-xs font-semibold text-gold-300 tracking-wide whitespace-nowrap">
-        Christmas ends in
+        {SEASON_COPY.countdownLabel}
       </span>
       <div className="flex items-center gap-2">
         {cells.map((cell) => (

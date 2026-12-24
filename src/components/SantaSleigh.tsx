@@ -1,8 +1,8 @@
 import React from 'react';
-import { HOLIDAY_THEME_ENABLED } from '../data/holiday';
+import { ACTIVE_SEASON } from '../data/holiday';
 
 export const SantaSleigh: React.FC = () => {
-  if (!HOLIDAY_THEME_ENABLED) return null;
+  if (ACTIVE_SEASON !== 'christmas') return null;
 
   return (
     <div

@@ -4,9 +4,11 @@ import { formatMoney, isSafeHttpsUrl, ShopifyCart } from '../lib/shopify';
 import {
   HOLIDAY_THEME_ENABLED,
   PREPAID_DISCOUNT_AMOUNT,
+  SEASON_COPY,
   getPrepaidPrice,
 } from '../data/holiday';
 import { ResilientImage } from './ResilientImage';
+import { trackInitiateCheckout } from '../lib/metaPixel';
 
 interface BagModalProps {
   isOpen: boolean;
@@ -133,7 +135,7 @@ export const BagModal: React.FC<BagModalProps> = ({
           </span>
           <span>
             {HOLIDAY_THEME_ENABLED
-              ? 'Christmas Sale price drop applied · Discreet 2–7 day delivery'
+              ? `${SEASON_COPY.saleName} price drop applied · Discreet 2–7 day delivery`
               : 'Discreet pan-India delivery · Arrives in 2–7 days'}
           </span>
         </div>
@@ -299,11 +301,12 @@ export const BagModal: React.FC<BagModalProps> = ({
             )}
           </div>
 
-          {hasLines && safeCheckoutUrl ? (
+          {hasLines && safeCheckoutUrl && cart ? (
             <a
               href={safeCheckoutUrl}
               target={checkoutTarget}
               rel="noopener noreferrer"
+              onClick={() => trackInitiateCheckout(cart)}
               className={`w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-md text-white font-display text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 transition-colors whitespace-nowrap ${
                 HOLIDAY_THEME_ENABLED
                   ? 'bg-crimson-600 hover:bg-crimson-700 focus-visible:ring-crimson-600 btn-holiday-shimmer'

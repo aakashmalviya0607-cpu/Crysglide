@@ -23,10 +23,12 @@ import {
 } from '../components/FormattedDescription';
 import { SantaSleigh } from '../components/SantaSleigh';
 import { HolidayCountdown } from '../components/HolidayCountdown';
+import { PrepaidVsCodCard } from '../components/PrepaidVsCodCard';
 import {
   HOLIDAY_IMAGES,
   HOLIDAY_THEME_ENABLED,
   PREPAID_DISCOUNT_AMOUNT,
+  SEASON_COPY,
   getDiscountPercent,
   getPrepaidPrice,
 } from '../data/holiday';
@@ -439,7 +441,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                     >
                       auto_awesome
                     </span>
-                    <span>Christmas Night Sale</span>
+                    <span>{SEASON_COPY.kicker}</span>
                   </div>
                   {discountPercent !== null && (
                     <span className="font-mono text-xs font-bold text-gold-300 tabular-nums">
@@ -500,23 +502,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                   <p className="text-xs text-ink-subtle">
                     Inclusive of all taxes · Discreet pan-India delivery in 2–7 days
                   </p>
-                  {prepaidTotalPrice && (
-                    <div className="mt-1 rounded-xl bg-mint-100 border border-leaf-600/30 px-4 py-3 flex items-start gap-2.5 text-xs text-pine-950 leading-relaxed">
-                      <span
-                        className="material-symbols-outlined text-[18px] text-leaf-700 shrink-0 mt-0.5"
-                        aria-hidden="true"
-                      >
-                        verified
-                      </span>
-                      <span>
-                        <strong className="font-semibold text-leaf-700">
-                          Only {formatMoney(prepaidTotalPrice)} charged on prepaid orders
-                        </strong>{' '}
-                        — when you proceed to checkout and pay via UPI, cards, or netbanking, an
-                        extra ₹{PREPAID_DISCOUNT_AMOUNT} discount applies automatically.
-                      </span>
-                    </div>
-                  )}
+                  <PrepaidVsCodCard price={totalLinePrice} variant="compact" />
                 </div>
 
                 {/* Live Christmas Countdown inside sleek dark strip */}
@@ -532,8 +518,8 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                       </span>
                       <span>
                         {savings && activeCompareAt
-                          ? `Christmas Sale price drop: down from ${formatMoney(activeCompareAt)} to ${formatMoney(activePrice)} — no coupon needed.`
-                          : 'Christmas Sale price already applied — no coupon needed.'}
+                          ? `${SEASON_COPY.saleDropNote} price drop: down from ${formatMoney(activeCompareAt)} to ${formatMoney(activePrice)} — no coupon needed.`
+                          : `${SEASON_COPY.saleDropNote} price already applied — no coupon needed.`}
                       </span>
                     </div>
                   </div>
@@ -1004,7 +990,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                     Ready to order {product.title}?
                   </h2>
                   <p className="text-sm text-white/80">
-                    Christmas Sale pricing is already applied—no coupon needed.
+                    {SEASON_COPY.saleDropNote} pricing is already applied—no coupon needed.
                     {prepaidTotalPrice
                       ? ` Pay online via UPI, cards, or netbanking at checkout and only ${formatMoney(prepaidTotalPrice)} is charged (₹${PREPAID_DISCOUNT_AMOUNT} prepaid discount).`
                       : ' Pay safely via UPI, cards, or COD with Razorpay.'}{' '}
