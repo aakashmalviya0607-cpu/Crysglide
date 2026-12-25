@@ -1,6 +1,6 @@
 import { ShopifyCart, ShopifyProduct, ShopifyVariant } from './shopify';
 
-export const META_PIXEL_ID = '2682868605567459';
+export const META_PIXEL_ID = '1701286928444511';
 
 type FbqFn = (...args: unknown[]) => void;
 
