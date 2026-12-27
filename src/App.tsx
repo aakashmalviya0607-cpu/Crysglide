@@ -23,6 +23,7 @@ import { ProductPage } from './pages/ProductPage';
 import { PolicyPage } from './pages/PolicyPage';
 import { Snowfall } from './components/Snowfall';
 import {
+  markInitialPageViewTracked,
   trackAddToCart,
   trackInitiateCheckout,
   trackPageView,
@@ -182,14 +183,16 @@ export default function App() {
     }
   }, [view, activeProduct, activePolicySlug]);
 
+  const currentRouteKey = `${view}:${activeProductHandle ?? ''}:${activePolicySlug}`;
   const hasTrackedInitialPageViewRef = useRef(false);
   useEffect(() => {
     if (!hasTrackedInitialPageViewRef.current) {
       hasTrackedInitialPageViewRef.current = true;
+      markInitialPageViewTracked(currentRouteKey);
       return;
     }
-    trackPageView();
-  }, [view, activeProductHandle, activePolicySlug]);
+    trackPageView(currentRouteKey);
+  }, [currentRouteKey]);
 
   const lastViewedProductIdRef = useRef<string | null>(null);
   useEffect(() => {
@@ -261,8 +264,12 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
+  const cartActionInFlightRef = useRef(false);
+
   const handleAddVariantToBag = useCallback(
     async (variant: ShopifyVariant, qty: number): Promise<void> => {
+      if (cartActionInFlightRef.current) return;
+      cartActionInFlightRef.current = true;
       setCartError(null);
       setIsUpdatingCart(true);
       try {
@@ -287,6 +294,7 @@ export default function App() {
         setCartError('Could not add this item to your bag right now. Please try again.');
         setIsBagOpen(true);
       } finally {
+        cartActionInFlightRef.current = false;
         setIsUpdatingCart(false);
       }
     },
@@ -329,6 +337,8 @@ export default function App() {
 
   const handleBuyNow = useCallback(
     async (variant: ShopifyVariant, qty: number) => {
+      if (cartActionInFlightRef.current) return;
+      cartActionInFlightRef.current = true;
       setCartError(null);
       setIsUpdatingCart(true);
       try {
@@ -356,6 +366,7 @@ export default function App() {
         setCartError('Could not start checkout right now. Please try again.');
         setIsBagOpen(true);
       } finally {
+        cartActionInFlightRef.current = false;
         setIsUpdatingCart(false);
       }
     },

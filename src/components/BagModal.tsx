@@ -306,7 +306,9 @@ export const BagModal: React.FC<BagModalProps> = ({
               href={safeCheckoutUrl}
               target={checkoutTarget}
               rel="noopener noreferrer"
-              onClick={() => trackInitiateCheckout(cart)}
+              onClick={() => {
+                if (!isUpdating) trackInitiateCheckout(cart);
+              }}
               className={`w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-md text-white font-display text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 transition-colors whitespace-nowrap ${
                 HOLIDAY_THEME_ENABLED
                   ? 'bg-crimson-600 hover:bg-crimson-700 focus-visible:ring-crimson-600 btn-holiday-shimmer'
