@@ -133,7 +133,7 @@ export const Footer: React.FC<FooterProps> = ({ view, onNavigate, onOpenPolicy }
         </div>
 
         <div className="pt-6 border-t border-white/15 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-white/65">
-          <span>© 2026 Ripkart · India</span>
+          <span>© 2026–2027 Ripkart · India</span>
           <span>Encrypted payments powered by Razorpay · UPI · Cards · COD</span>
         </div>
       </div>

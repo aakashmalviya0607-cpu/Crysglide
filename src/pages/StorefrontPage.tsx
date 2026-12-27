@@ -28,8 +28,10 @@ import { SantaSleigh } from '../components/SantaSleigh';
 import { HolidayCountdown } from '../components/HolidayCountdown';
 import { PrepaidVsCodCard } from '../components/PrepaidVsCodCard';
 import {
+  BOGO_USE_CASES,
   HOLIDAY_IMAGES,
   HOLIDAY_THEME_ENABLED,
+  IS_NEW_YEAR,
   PREPAID_DISCOUNT_AMOUNT,
   SEASON_COPY,
   getDiscountPercent,
@@ -217,18 +219,18 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
 
   return (
     <main id="top" className="flex-1">
-      {/* 1. Christmas Night Sky Hero */}
-      <section className="relative bg-midnight-950 border-b border-gold-400/20 overflow-hidden">
+      {/* 1. New Year 2027 BOGO Hero */}
+      <section className="relative bg-midnight-950 border-b border-gold-400/25 overflow-hidden">
         {HOLIDAY_THEME_ENABLED && (
           <>
             <img
               src={HOLIDAY_IMAGES.nightSky.src}
               alt=""
               aria-hidden="true"
-              className="absolute inset-0 w-full h-full object-cover object-center opacity-55"
+              className="absolute inset-0 w-full h-full object-cover object-center opacity-70"
             />
             <div
-              className="absolute inset-0 bg-gradient-to-r from-midnight-950/92 via-midnight-900/78 to-midnight-950/70"
+              className="absolute inset-0 bg-gradient-to-r from-midnight-950/95 via-midnight-950/80 to-midnight-950/55"
               aria-hidden="true"
             />
             <div
@@ -248,21 +250,48 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                     className="material-symbols-outlined text-[16px] text-gold-400 animate-twinkle"
                     aria-hidden="true"
                   >
-                    auto_awesome
+                    celebration
                   </span>
                   <span>{SEASON_COPY.kicker}</span>
                 </div>
               )}
 
               <h1 className="font-display text-[clamp(2.5rem,5vw,4.25rem)] font-bold leading-[1.04] tracking-[-0.03em] text-white text-balance">
-                Smooth skin, zero blades, zero salon bills.
+                {IS_NEW_YEAR
+                  ? 'Buy 1, Get 1 Free this New Year.'
+                  : 'Smooth skin, zero blades, zero salon bills.'}
               </h1>
 
-              <p className="text-base sm:text-lg text-white/80 leading-relaxed max-w-lg text-pretty">
-                Meet Crysglide by Ripkart—a reusable crystal-textured pad made for fine arm and leg
-                hair on dry skin. No sharp blades, no messy foam, and discreet delivery right to
-                your doorstep.
+              <p className="text-base sm:text-lg text-white/85 leading-relaxed max-w-lg text-pretty">
+                {IS_NEW_YEAR
+                  ? 'Pay for one Crysglide pad and receive a second one completely free—no coupon needed. Keep one at home, carry one in your bag, or gift the extra pad. Gentle dry-skin use, zero blades, discreet India delivery.'
+                  : 'Meet Crysglide by Ripkart—a reusable crystal-textured pad made for fine arm and leg hair on dry skin. No sharp blades, no messy foam, and discreet delivery right to your doorstep.'}
               </p>
+
+              {featuredPrice && (
+                <div className="flex flex-col gap-0.5 pt-1">
+                  <div className="flex items-baseline gap-2.5">
+                    <span className="font-mono text-3xl sm:text-4xl font-bold text-gold-300 tabular-nums leading-none">
+                      {featuredPrepaidPrice
+                        ? formatMoney(featuredPrepaidPrice)
+                        : formatMoney(featuredPrice)}
+                    </span>
+                    <span className="text-sm font-medium text-white/90">
+                      {featuredPrepaidPrice ? 'prepaid' : 'COD'}
+                    </span>
+                  </div>
+                  {featuredPrepaidPrice && (
+                    <span className="text-xs sm:text-sm text-white/70 tabular-nums">
+                      {formatMoney(featuredPrice)} COD
+                    </span>
+                  )}
+                  <span className="text-xs text-white/60 flex items-center gap-1.5 pt-0.5">
+                    <span className="font-semibold text-mint-200">Free shipping</span>
+                    <span aria-hidden="true">·</span>
+                    <span>Inclusive of all taxes</span>
+                  </span>
+                </div>
+              )}
 
               {HOLIDAY_THEME_ENABLED && (
                 <div className="pt-1">
@@ -272,10 +301,10 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
 
               <div className="flex flex-wrap items-center gap-4 pt-1">
                 <a
-                  href="#products"
+                  href="#product-image"
                   onClick={(e) => {
                     e.preventDefault();
-                    onNavigate('storefront', 'products');
+                    onNavigate('storefront', 'product-image');
                   }}
                   className={`inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-md text-white font-display text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-midnight-950 transition-colors duration-150 whitespace-nowrap ${
                     HOLIDAY_THEME_ENABLED
@@ -283,25 +312,21 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                       : 'bg-cobalt-600 hover:bg-cobalt-700 focus-visible:ring-cobalt-500'
                   }`}
                 >
-                  <span>
-                    {featuredProduct && featuredPrice
-                      ? `${SEASON_COPY.heroCta} · ${formatMoney(featuredPrice)}`
-                      : SEASON_COPY.heroCta}
-                  </span>
+                  <span>{SEASON_COPY.heroCta}</span>
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     arrow_forward
                   </span>
                 </a>
 
                 <a
-                  href="#fit-check"
+                  href="#bogo-offer"
                   onClick={(e) => {
                     e.preventDefault();
-                    onNavigate('storefront', 'fit-check');
+                    onNavigate('storefront', IS_NEW_YEAR ? 'bogo-offer' : 'fit-check');
                   }}
                   className="inline-flex items-center justify-center gap-1.5 px-5 py-3.5 rounded-md bg-white/10 text-white border border-gold-400/40 backdrop-blur-sm font-display text-sm font-semibold hover:bg-white/20 hover:border-gold-300 transition-colors whitespace-nowrap"
                 >
-                  <span>Check where to use</span>
+                  <span>{IS_NEW_YEAR ? 'How the offer works' : 'Check where to use'}</span>
                 </a>
               </div>
             </div>
@@ -326,29 +351,29 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
               </div>
               <div className="flex flex-col gap-1">
                 <span className="font-mono text-sm sm:text-base font-semibold text-cobalt-100">
-                  Razorpay
+                  {`₹${PREPAID_DISCOUNT_AMOUNT} off`}
                 </span>
                 <span className="text-xs text-white/75 leading-snug">
-                  UPI, cards &amp; COD
+                  Auto on prepaid orders
                 </span>
               </div>
               <div className="flex flex-col gap-1">
-                <span className="font-mono text-sm sm:text-base font-semibold text-coral-100 tabular-nums">
-                  2–7 days
+                <span className="font-mono text-sm sm:text-base font-semibold text-mint-200">
+                  Free shipping
                 </span>
                 <span className="text-xs text-white/75 leading-snug">
-                  Discreet delivery
+                  Discreet 2–7 day delivery
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Real Product Hero Photography */}
+          {/* New Year BOGO Duo Hero Showcase */}
           <div className="lg:col-span-6 flex">
             <div
               className={`relative w-full rounded-xl overflow-hidden bg-midnight-900 border shadow-2xl min-h-[340px] lg:min-h-[490px] ${
                 HOLIDAY_THEME_ENABLED
-                  ? 'border-gold-400/45 animate-hero-float shadow-midnight-950/60'
+                  ? 'border-gold-400/50 animate-hero-float shadow-midnight-950/70'
                   : 'border-border-hairline'
               }`}
             >
@@ -358,17 +383,17 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                 fallbackLabel={HERO_IMAGE.fallbackLabel}
                 className="w-full h-full object-cover"
               />
-              {HOLIDAY_THEME_ENABLED && featuredDiscountPct !== null && (
-                <div className="absolute top-4 right-4 rounded-lg bg-crimson-600 text-white border border-gold-300/60 px-3.5 py-2 shadow-lg flex flex-col items-end leading-none">
+              {!IS_NEW_YEAR && HOLIDAY_THEME_ENABLED && featuredDiscountPct !== null && (
+                <div className="absolute top-4 right-4 rounded-lg bg-crimson-600 text-white border border-gold-300/70 px-3.5 py-2 shadow-lg flex flex-col items-end leading-none">
                   <span className="font-mono text-lg font-bold tabular-nums">
                     {featuredDiscountPct}% OFF
                   </span>
                   <span className="text-[10px] font-medium uppercase tracking-wider text-gold-100 mt-1">
-                    Festive Price
+                    {SEASON_COPY.offerShort}
                   </span>
                 </div>
               )}
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-midnight-950/92 via-midnight-900/55 to-transparent p-6 sm:p-7 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-midnight-950/95 via-midnight-950/60 to-transparent p-6 sm:p-7 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
                 <div className="flex flex-col gap-1">
                   <span className="text-xs font-medium text-gold-300">
                     Crystal-textured surface
@@ -421,15 +446,19 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
         </div>
       </section>
 
-      {/* 2.5 Christmas Gift & Offer Banner */}
+      {/* 2.5 New Year Buy 1 Get 1 Free Offer Banner + Single-Buyer Reassurance */}
       {HOLIDAY_THEME_ENABLED && (
-        <section className="bg-midnight-950 border-b border-gold-400/20 py-10 lg:py-14">
-          <div className="max-w-7xl mx-auto px-4 sm:px-8">
-            <div className="relative rounded-2xl overflow-hidden border border-gold-400/35 bg-gradient-to-br from-midnight-900 via-midnight-800 to-pine-950 shadow-2xl grid grid-cols-1 lg:grid-cols-12 items-stretch">
-              <div className="lg:col-span-5 relative min-h-[220px] lg:min-h-[280px]">
-                <img
+        <section
+          id="bogo-offer"
+          className="bg-midnight-950 border-b border-gold-400/20 py-12 lg:py-16"
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-8 flex flex-col gap-8">
+            <div className="relative rounded-2xl overflow-hidden border border-gold-400/40 bg-gradient-to-br from-midnight-900 via-midnight-800 to-midnight-950 shadow-2xl grid grid-cols-1 lg:grid-cols-12 items-stretch">
+              <div className="lg:col-span-5 relative min-h-[240px] lg:min-h-[300px]">
+                <ResilientImage
                   src={HOLIDAY_IMAGES.giftLights.src}
                   alt={HOLIDAY_IMAGES.giftLights.alt}
+                  fallbackLabel="Two Crysglide pads — New Year Offer"
                   className="w-full h-full object-cover"
                 />
                 <div
@@ -444,7 +473,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                     className="material-symbols-outlined text-[16px] text-gold-400"
                     aria-hidden="true"
                   >
-                    featured_seasonal_and_gifts
+                    card_giftcard
                   </span>
                   <span>{SEASON_COPY.bannerKicker}</span>
                 </div>
@@ -453,58 +482,45 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                   {SEASON_COPY.bannerHeadline}
                 </h2>
 
-                <div className="flex flex-wrap items-baseline gap-3">
-                  {featuredPrice && (
-                    <span className="font-mono text-3xl font-bold text-gold-300 tabular-nums">
-                      {formatMoney(featuredPrice)}
+                <div className="flex flex-col gap-0.5">
+                  <div className="flex flex-wrap items-baseline gap-2.5">
+                    {featuredPrice && (
+                      <span className="font-mono text-3xl font-bold text-gold-300 tabular-nums leading-none">
+                        {featuredPrepaidPrice
+                          ? formatMoney(featuredPrepaidPrice)
+                          : formatMoney(featuredPrice)}
+                      </span>
+                    )}
+                    <span className="text-sm font-medium text-white/90">
+                      {featuredPrepaidPrice ? 'prepaid' : 'COD'}
                     </span>
-                  )}
-                  {featuredSavings && featuredCompareAt && (
-                    <>
-                      <span className="font-mono text-lg text-white/55 line-through tabular-nums">
+                    {featuredCompareAt && featuredSavings && (
+                      <span className="font-mono text-sm text-white/50 line-through tabular-nums">
                         {formatMoney(featuredCompareAt)}
                       </span>
-                      <span className="text-xs font-bold uppercase tracking-wide px-2.5 py-1 rounded-md bg-crimson-600 text-white">
-                        Save {formatMoney(featuredSavings)}
-                        {featuredDiscountPct !== null ? ` · ${featuredDiscountPct}% OFF` : ''}
-                      </span>
-                    </>
+                    )}
+                  </div>
+                  {featuredPrice && featuredPrepaidPrice && (
+                    <span className="text-xs text-white/70 tabular-nums">
+                      {formatMoney(featuredPrice)} COD
+                    </span>
                   )}
                 </div>
 
                 <p className="text-sm text-white/80 leading-relaxed max-w-xl">
-                  {featuredSavings && featuredCompareAt
-                    ? `${SEASON_COPY.saleDropNote} discount already applied—save ${formatMoney(featuredSavings)}${featuredDiscountPct !== null ? ` (${featuredDiscountPct}% OFF)` : ''} directly off ${formatMoney(featuredCompareAt)}. No coupon needed.`
-                    : `${SEASON_COPY.saleDropNote} pricing is already applied—no coupon needed.`}{' '}
-                  {featuredPrepaidPrice
-                    ? `Pay online (UPI, cards, or netbanking) at Razorpay checkout and get ₹${PREPAID_DISCOUNT_AMOUNT} extra off—only ${formatMoney(featuredPrepaidPrice)} charged.`
-                    : 'UPI, cards, and COD available with discreet 2–7 day delivery across India.'}
+                  {IS_NEW_YEAR
+                    ? `Order one pad and we pack a second Crysglide pad free in every parcel—no coupon needed. Save ₹${PREPAID_DISCOUNT_AMOUNT} automatically when paying online.`
+                    : featuredSavings && featuredCompareAt
+                      ? `${SEASON_COPY.saleDropNote} discount already applied—save ${formatMoney(featuredSavings)} directly off ${formatMoney(featuredCompareAt)}. No coupon needed.`
+                      : `${SEASON_COPY.saleDropNote} pricing is already applied—no coupon needed.`}
                 </p>
-
-                {featuredPrepaidPrice && (
-                  <div className="inline-flex items-center gap-2 rounded-lg bg-leaf-700/35 border border-mint-200/40 px-3.5 py-2 text-xs font-medium text-mint-200 w-fit">
-                    <span
-                      className="material-symbols-outlined text-[16px] shrink-0"
-                      aria-hidden="true"
-                    >
-                      verified
-                    </span>
-                    <span>
-                      Prepaid price at checkout:{' '}
-                      <strong className="font-mono font-bold text-white tabular-nums">
-                        {formatMoney(featuredPrepaidPrice)}
-                      </strong>{' '}
-                      (₹{PREPAID_DISCOUNT_AMOUNT} off automatically on online payment)
-                    </span>
-                  </div>
-                )}
 
                 <div className="flex flex-wrap items-center gap-3 pt-1">
                   <a
-                    href="#products"
+                    href="#product-image"
                     onClick={(e) => {
                       e.preventDefault();
-                      onNavigate('storefront', 'products');
+                      onNavigate('storefront', 'product-image');
                     }}
                     className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md bg-crimson-600 hover:bg-crimson-700 text-white font-display text-sm font-semibold btn-holiday-shimmer transition-colors whitespace-nowrap"
                   >
@@ -516,6 +532,33 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                 </div>
               </div>
             </div>
+
+            {/* Single-Buyer Reassurance Grid */}
+            {IS_NEW_YEAR && (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
+                {BOGO_USE_CASES.map((useCase) => (
+                  <div
+                    key={useCase.title}
+                    className="rounded-xl border border-gold-400/20 bg-midnight-900/75 p-5 flex items-start gap-3.5"
+                  >
+                    <span
+                      className="w-10 h-10 rounded-lg bg-gold-400/15 border border-gold-400/30 text-gold-300 flex items-center justify-center shrink-0"
+                      aria-hidden="true"
+                    >
+                      <span className="material-symbols-outlined text-[20px]">
+                        {useCase.icon}
+                      </span>
+                    </span>
+                    <div className="flex flex-col gap-1">
+                      <h3 className="font-display text-sm font-semibold text-white">
+                        {useCase.title}
+                      </h3>
+                      <p className="text-xs text-white/75 leading-relaxed">{useCase.desc}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </section>
       )}
@@ -567,25 +610,6 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     arrow_forward
                   </span>
-                </button>
-              )}
-              {configStatus.configured && (
-                <button
-                  type="button"
-                  onClick={onRefreshProducts}
-                  disabled={isLoadingProducts}
-                  aria-label="Refresh products"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-border-hairline bg-surface text-xs font-medium text-ink-muted hover:text-cobalt-600 hover:border-cobalt-600 disabled:opacity-50 transition-colors whitespace-nowrap"
-                >
-                  <span
-                    className={`material-symbols-outlined text-[16px] ${
-                      isLoadingProducts ? 'animate-spin' : ''
-                    }`}
-                    aria-hidden="true"
-                  >
-                    refresh
-                  </span>
-                  <span>Refresh</span>
                 </button>
               )}
             </div>
@@ -657,7 +681,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
           {featuredProduct && (
             <article className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
               {/* Gallery Stage */}
-              <div className="lg:col-span-7 flex flex-col gap-4">
+              <div id="product-image" className="lg:col-span-7 flex flex-col gap-4 scroll-mt-28">
                 <div className="rounded-xl overflow-hidden bg-surface border border-border-hairline shadow-sm">
                   {activeShowcaseImage ? (
                     <ResilientImage
@@ -726,33 +750,43 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap items-baseline gap-3">
-                    <span className="font-mono text-3xl font-semibold text-pine-950 tabular-nums">
-                      {formatMoney(featuredPrice)}
-                    </span>
-                    {featuredSavings && featuredCompareAt && (
-                      <>
-                        <span className="font-mono text-base text-ink-subtle line-through tabular-nums">
+                  <div className="flex flex-col gap-0.5">
+                    <div className="flex flex-wrap items-baseline gap-2.5">
+                      <span className="font-mono text-3xl font-semibold text-pine-950 tabular-nums leading-none">
+                        {featuredPrepaidPrice
+                          ? formatMoney(featuredPrepaidPrice)
+                          : formatMoney(featuredPrice)}
+                      </span>
+                      <span className="text-sm font-medium text-leaf-700">
+                        {featuredPrepaidPrice ? 'prepaid' : 'COD'}
+                      </span>
+                      {featuredSavings && featuredCompareAt && (
+                        <span className="font-mono text-sm text-ink-subtle line-through tabular-nums">
                           {formatMoney(featuredCompareAt)}
                         </span>
-                        <span
-                          className={`text-xs font-semibold px-2 py-0.5 rounded-md ${
-                            HOLIDAY_THEME_ENABLED
-                              ? 'bg-crimson-100 text-crimson-700'
-                              : 'bg-coral-100 text-coral-600'
-                          }`}
-                        >
-                          Save {formatMoney(featuredSavings)}
-                          {featuredDiscountPct !== null ? ` · ${featuredDiscountPct}% OFF` : ''}
-                        </span>
-                      </>
+                      )}
+                    </div>
+                    {featuredPrepaidPrice && (
+                      <span className="text-xs text-ink-subtle tabular-nums">
+                        {formatMoney(featuredPrice)} COD
+                      </span>
                     )}
                   </div>
-                  <p className="text-xs text-ink-subtle">
-                    Discreet pan-India shipping in 2–7 days
+                  <p className="flex flex-wrap items-center gap-1.5 text-xs text-ink-subtle">
+                    <span
+                      className="material-symbols-outlined text-[15px] text-leaf-600 shrink-0"
+                      aria-hidden="true"
+                    >
+                      local_shipping
+                    </span>
+                    <strong className="font-semibold text-leaf-700">Free shipping</strong>
+                    <span aria-hidden="true">·</span>
+                    <span>Inclusive of all taxes</span>
+                    <span aria-hidden="true">·</span>
+                    <span>2–7 day discreet delivery</span>
                   </p>
                   <PrepaidVsCodCard price={featuredPrice} variant="compact" />
-                  {HOLIDAY_THEME_ENABLED && (
+                  {!IS_NEW_YEAR && HOLIDAY_THEME_ENABLED && (
                     <div className="rounded-lg bg-gold-100 border border-gold-400/60 px-3 py-2 flex items-center gap-2 text-xs font-medium text-pine-950">
                       <span
                         className="material-symbols-outlined text-[15px] text-crimson-600 shrink-0"

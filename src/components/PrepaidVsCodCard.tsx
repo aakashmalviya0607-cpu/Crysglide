@@ -1,6 +1,10 @@
 import React from 'react';
 import { formatMoney, MoneyV2 } from '../lib/shopify';
-import { getPrepaidPrice, PREPAID_DISCOUNT_AMOUNT } from '../data/holiday';
+import {
+  getPrepaidPrice,
+  IS_NEW_YEAR,
+  PREPAID_DISCOUNT_AMOUNT,
+} from '../data/holiday';
 
 interface PrepaidVsCodCardProps {
   price: MoneyV2 | null | undefined;
@@ -36,7 +40,7 @@ export const PrepaidVsCodCard: React.FC<PrepaidVsCodCardProps> = ({
             <span className="font-mono text-lg font-bold text-pine-950 tabular-nums leading-tight">
               {formatMoney(prepaidPrice)}
             </span>
-            <span className="text-[11px] text-ink-muted leading-snug">
+            <span className="text-[11px] font-medium text-leaf-700 leading-snug">
               UPI, cards &amp; netbanking
             </span>
           </div>
@@ -62,7 +66,9 @@ export const PrepaidVsCodCard: React.FC<PrepaidVsCodCardProps> = ({
             verified
           </span>
           <span>
-            ₹{PREPAID_DISCOUNT_AMOUNT} off applies automatically when you pay online at checkout.
+            {IS_NEW_YEAR
+              ? `2 pads included on both · ₹${PREPAID_DISCOUNT_AMOUNT} off applies automatically online.`
+              : `₹${PREPAID_DISCOUNT_AMOUNT} off applies automatically when you pay online at checkout.`}
           </span>
         </div>
       </div>
@@ -85,7 +91,7 @@ export const PrepaidVsCodCard: React.FC<PrepaidVsCodCardProps> = ({
               darkSurface ? 'text-gold-300' : 'text-leaf-700'
             }`}
           >
-            Smart checkout savings
+            {IS_NEW_YEAR ? 'Smart checkout savings' : 'Smart checkout savings'}
           </span>
           <h3
             className={`font-display text-2xl font-bold tracking-[-0.02em] ${
@@ -100,7 +106,7 @@ export const PrepaidVsCodCard: React.FC<PrepaidVsCodCardProps> = ({
             darkSurface ? 'text-white/75' : 'text-ink-muted'
           }`}
         >
-          Same discreet unbranded 2–7 day delivery on both. Save{' '}
+          {IS_NEW_YEAR ? 'Both options ship 2 pads (1 paid + 1 free) with discreet 2–7 day delivery. Save ' : 'Same discreet unbranded 2–7 day delivery on both. Save '}
           <strong className={darkSurface ? 'text-mint-200 font-semibold' : 'text-leaf-700 font-semibold'}>
             ₹{PREPAID_DISCOUNT_AMOUNT} more
           </strong>{' '}
@@ -125,7 +131,7 @@ export const PrepaidVsCodCard: React.FC<PrepaidVsCodCardProps> = ({
                     Pay Online (Prepaid)
                   </h4>
                   <span className="text-[11px] font-medium text-leaf-700">
-                    Recommended · Best price
+                    {IS_NEW_YEAR ? 'Best New Year BOGO value' : 'Recommended · Best price'}
                   </span>
                 </div>
               </div>
@@ -134,7 +140,7 @@ export const PrepaidVsCodCard: React.FC<PrepaidVsCodCardProps> = ({
               </span>
             </div>
 
-            <div className="flex items-baseline gap-2.5 pt-1">
+            <div className="flex flex-wrap items-baseline gap-2.5 pt-1">
               <span className="font-mono text-3xl font-bold text-pine-950 tabular-nums">
                 {formatMoney(prepaidPrice)}
               </span>
@@ -145,6 +151,17 @@ export const PrepaidVsCodCard: React.FC<PrepaidVsCodCardProps> = ({
           </div>
 
           <ul className="flex flex-col gap-2 pt-3 border-t border-leaf-700/20 text-xs sm:text-sm text-pine-950">
+            {IS_NEW_YEAR && (
+              <li className="flex items-center gap-2">
+                <span
+                  className="material-symbols-outlined text-[16px] text-leaf-700 shrink-0"
+                  aria-hidden="true"
+                >
+                  check_circle
+                </span>
+                <span>2 Crysglide pads packed (1 paid + 1 FREE)</span>
+              </li>
+            )}
             <li className="flex items-center gap-2">
               <span
                 className="material-symbols-outlined text-[16px] text-leaf-700 shrink-0"
@@ -152,7 +169,7 @@ export const PrepaidVsCodCard: React.FC<PrepaidVsCodCardProps> = ({
               >
                 check_circle
               </span>
-              <span>Extra ₹{PREPAID_DISCOUNT_AMOUNT} discount applied at checkout</span>
+              <span>Extra ₹{PREPAID_DISCOUNT_AMOUNT} discount applied automatically</span>
             </li>
             <li className="flex items-center gap-2">
               <span
@@ -162,15 +179,6 @@ export const PrepaidVsCodCard: React.FC<PrepaidVsCodCardProps> = ({
                 check_circle
               </span>
               <span>UPI, Google Pay, PhonePe, Cards &amp; Netbanking</span>
-            </li>
-            <li className="flex items-center gap-2">
-              <span
-                className="material-symbols-outlined text-[16px] text-leaf-700 shrink-0"
-                aria-hidden="true"
-              >
-                check_circle
-              </span>
-              <span>Secured by Razorpay · Discreet 2–7 day delivery</span>
             </li>
           </ul>
         </div>
@@ -191,7 +199,7 @@ export const PrepaidVsCodCard: React.FC<PrepaidVsCodCardProps> = ({
                     Cash on Delivery (COD)
                   </h4>
                   <span className="text-[11px] font-medium text-ink-subtle">
-                    Pay when order arrives
+                    Pay cash at your doorstep
                   </span>
                 </div>
               </div>
@@ -200,7 +208,7 @@ export const PrepaidVsCodCard: React.FC<PrepaidVsCodCardProps> = ({
               </span>
             </div>
 
-            <div className="flex items-baseline gap-2.5 pt-1">
+            <div className="flex flex-wrap items-baseline gap-2.5 pt-1">
               <span className="font-mono text-3xl font-bold text-pine-950 tabular-nums">
                 {formatMoney(price)}
               </span>
@@ -208,15 +216,17 @@ export const PrepaidVsCodCard: React.FC<PrepaidVsCodCardProps> = ({
           </div>
 
           <ul className="flex flex-col gap-2 pt-3 border-t border-border-hairline text-xs sm:text-sm text-ink-muted">
-            <li className="flex items-center gap-2">
-              <span
-                className="material-symbols-outlined text-[16px] text-cobalt-600 shrink-0"
-                aria-hidden="true"
-              >
-                check_circle
-              </span>
-              <span>Pay cash directly at your doorstep</span>
-            </li>
+            {IS_NEW_YEAR && (
+              <li className="flex items-center gap-2">
+                <span
+                  className="material-symbols-outlined text-[16px] text-cobalt-600 shrink-0"
+                  aria-hidden="true"
+                >
+                  check_circle
+                </span>
+                <span>2 Crysglide pads packed (1 paid + 1 FREE)</span>
+              </li>
+            )}
             <li className="flex items-center gap-2">
               <span
                 className="material-symbols-outlined text-[16px] text-ink-subtle shrink-0"

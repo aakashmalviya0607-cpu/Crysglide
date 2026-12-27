@@ -25,8 +25,10 @@ import { SantaSleigh } from '../components/SantaSleigh';
 import { HolidayCountdown } from '../components/HolidayCountdown';
 import { PrepaidVsCodCard } from '../components/PrepaidVsCodCard';
 import {
+  BOGO_UNITS_PER_ORDER,
   HOLIDAY_IMAGES,
   HOLIDAY_THEME_ENABLED,
+  IS_NEW_YEAR,
   PREPAID_DISCOUNT_AMOUNT,
   SEASON_COPY,
   getDiscountPercent,
@@ -207,6 +209,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
     currencyCode: activePrice.currencyCode,
   };
   const prepaidTotalPrice = getPrepaidPrice(totalLinePrice);
+  const totalPads = selectedQty * (IS_NEW_YEAR ? BOGO_UNITS_PER_ORDER : 1);
 
   return (
     <main
@@ -433,21 +436,23 @@ export const ProductPage: React.FC<ProductPageProps> = ({
               }`}
             >
               {HOLIDAY_THEME_ENABLED && (
-                <div className="bg-gradient-to-r from-crimson-700 via-crimson-600 to-pine-900 px-6 py-2.5 flex items-center justify-between gap-2 text-white">
+                <div className="bg-gradient-to-r from-midnight-950 via-crimson-700 to-midnight-950 border-b border-gold-400/30 px-6 py-2.5 flex items-center justify-between gap-2 text-white">
                   <div className="flex items-center gap-2 text-xs font-semibold tracking-wide">
                     <span
                       className="material-symbols-outlined text-[15px] text-gold-300 animate-twinkle"
                       aria-hidden="true"
                     >
-                      auto_awesome
+                      {IS_NEW_YEAR ? 'celebration' : 'auto_awesome'}
                     </span>
                     <span>{SEASON_COPY.kicker}</span>
                   </div>
-                  {discountPercent !== null && (
-                    <span className="font-mono text-xs font-bold text-gold-300 tabular-nums">
-                      {discountPercent}% OFF
-                    </span>
-                  )}
+                  <span className="font-mono text-xs font-bold text-gold-300 tabular-nums whitespace-nowrap">
+                    {IS_NEW_YEAR
+                      ? `${totalPads} Pads Included`
+                      : discountPercent !== null
+                        ? `${discountPercent}% OFF`
+                        : SEASON_COPY.offerShort}
+                  </span>
                 </div>
               )}
 
@@ -477,30 +482,43 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                     {product.title}
                   </h1>
 
-                  <div className="flex flex-wrap items-baseline gap-3 pt-1">
-                    <span className="font-mono text-3xl font-bold text-pine-950 tabular-nums">
-                      {formatMoney(activePrice)}
-                    </span>
-                    {activeCompareAt && savings && (
-                      <>
-                        <span className="font-mono text-lg text-ink-subtle line-through tabular-nums">
-                          {formatMoney(activeCompareAt)}
+                  <div className="flex flex-col gap-0.5 pt-1">
+                    <div className="flex flex-wrap items-baseline gap-2.5">
+                      <span className="font-mono text-3xl font-bold text-pine-950 tabular-nums leading-none">
+                        {prepaidTotalPrice
+                          ? formatMoney(prepaidTotalPrice)
+                          : formatMoney(totalLinePrice)}
+                      </span>
+                      <span className="text-sm font-medium text-leaf-700">
+                        {prepaidTotalPrice ? 'prepaid' : 'COD'}
+                      </span>
+                      {activeCompareAt && savings && (
+                        <span className="font-mono text-sm text-ink-subtle line-through tabular-nums">
+                          {formatMoney({
+                            amount: String(Number(activeCompareAt.amount) * selectedQty),
+                            currencyCode: activeCompareAt.currencyCode,
+                          })}
                         </span>
-                        <span
-                          className={`text-xs font-bold px-2.5 py-1 rounded-md ${
-                            HOLIDAY_THEME_ENABLED
-                              ? 'bg-crimson-100 text-crimson-700'
-                              : 'bg-coral-100 text-coral-600'
-                          }`}
-                        >
-                          Save {formatMoney(savings)}
-                          {discountPercent !== null ? ` · ${discountPercent}% OFF` : ''}
-                        </span>
-                      </>
+                      )}
+                    </div>
+                    {prepaidTotalPrice && (
+                      <span className="text-xs text-ink-subtle tabular-nums">
+                        {formatMoney(totalLinePrice)} COD
+                      </span>
                     )}
                   </div>
-                  <p className="text-xs text-ink-subtle">
-                    Inclusive of all taxes · Discreet pan-India delivery in 2–7 days
+                  <p className="flex flex-wrap items-center gap-1.5 text-xs text-ink-subtle">
+                    <span
+                      className="material-symbols-outlined text-[15px] text-leaf-600 shrink-0"
+                      aria-hidden="true"
+                    >
+                      local_shipping
+                    </span>
+                    <strong className="font-semibold text-leaf-700">Free shipping</strong>
+                    <span aria-hidden="true">·</span>
+                    <span>Inclusive of all taxes</span>
+                    <span aria-hidden="true">·</span>
+                    <span>2–7 day discreet delivery</span>
                   </p>
                   <PrepaidVsCodCard price={totalLinePrice} variant="compact" />
                 </div>
@@ -514,12 +532,14 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                         className="material-symbols-outlined text-[15px] text-gold-300 shrink-0"
                         aria-hidden="true"
                       >
-                        featured_seasonal_and_gifts
+                        card_giftcard
                       </span>
                       <span>
-                        {savings && activeCompareAt
-                          ? `${SEASON_COPY.saleDropNote} price drop: down from ${formatMoney(activeCompareAt)} to ${formatMoney(activePrice)} — no coupon needed.`
-                          : `${SEASON_COPY.saleDropNote} price already applied — no coupon needed.`}
+                        {IS_NEW_YEAR
+                          ? `Buy ${selectedQty}, get ${selectedQty} FREE — ${totalPads} pads will ship in your order. No coupon needed.`
+                          : savings && activeCompareAt
+                            ? `${SEASON_COPY.saleDropNote} price drop: down from ${formatMoney(activeCompareAt)} to ${formatMoney(activePrice)} — no coupon needed.`
+                            : `${SEASON_COPY.saleDropNote} price already applied — no coupon needed.`}
                       </span>
                     </div>
                   </div>
@@ -627,7 +647,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                             ? 'Added to bag'
                             : isUpdatingCart
                               ? 'Adding…'
-                              : `Add to bag — ${formatMoney(totalLinePrice)}`}
+                              : 'Add to bag'}
                       </span>
                     </button>
                   </div>
@@ -984,17 +1004,16 @@ export const ProductPage: React.FC<ProductPageProps> = ({
               <div className="md:col-span-8 p-7 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
                 <div className="flex flex-col gap-2 max-w-lg">
                   <span className="text-xs font-semibold uppercase tracking-wider text-gold-300">
-                    Festive checkout
+                    {IS_NEW_YEAR ? 'New Year Offer' : 'Festive checkout'}
                   </span>
                   <h2 className="font-display text-2xl font-bold text-white leading-snug">
                     Ready to order {product.title}?
                   </h2>
                   <p className="text-sm text-white/80">
-                    {SEASON_COPY.saleDropNote} pricing is already applied—no coupon needed.
-                    {prepaidTotalPrice
-                      ? ` Pay online via UPI, cards, or netbanking at checkout and only ${formatMoney(prepaidTotalPrice)} is charged (₹${PREPAID_DISCOUNT_AMOUNT} prepaid discount).`
-                      : ' Pay safely via UPI, cards, or COD with Razorpay.'}{' '}
-                    Discreet delivery across India in 2–7 days.
+                    {IS_NEW_YEAR
+                      ? `${totalPads} pads ship with this order (buy ${selectedQty}, get ${selectedQty} free). `
+                      : `${SEASON_COPY.saleDropNote} pricing is already applied—no coupon needed. `}
+                    Save ₹{PREPAID_DISCOUNT_AMOUNT} automatically when paying online. Discreet delivery across India in 2–7 days.
                   </p>
                 </div>
                 <button
@@ -1006,7 +1025,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     lock
                   </span>
-                  <span>Checkout · {formatMoney(totalLinePrice)}</span>
+                  <span>Proceed to checkout</span>
                 </button>
               </div>
             </div>
@@ -1073,28 +1092,28 @@ export const ProductPage: React.FC<ProductPageProps> = ({
         }`}
       >
         <div className="flex flex-col min-w-0">
-          <div className="flex items-baseline gap-2">
+          <div className="flex items-baseline gap-1.5">
             <span
-              className={`font-mono text-lg font-bold tabular-nums ${
+              className={`font-mono text-lg font-bold tabular-nums leading-none ${
                 HOLIDAY_THEME_ENABLED ? 'text-gold-300' : 'text-pine-950'
               }`}
             >
-              {formatMoney(totalLinePrice)}
+              {prepaidTotalPrice ? formatMoney(prepaidTotalPrice) : formatMoney(totalLinePrice)}
             </span>
-            {discountPercent !== null && (
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-crimson-600 text-white tabular-nums">
-                {discountPercent}% OFF
-              </span>
-            )}
+            <span
+              className={`text-xs font-medium ${
+                HOLIDAY_THEME_ENABLED ? 'text-white/85' : 'text-leaf-700'
+              }`}
+            >
+              {prepaidTotalPrice ? 'prepaid' : 'COD'}
+            </span>
           </div>
           <span
-            className={`text-[11px] truncate ${
-              HOLIDAY_THEME_ENABLED ? 'text-white/75' : 'text-ink-subtle'
+            className={`text-[11px] truncate tabular-nums mt-0.5 ${
+              HOLIDAY_THEME_ENABLED ? 'text-white/70' : 'text-ink-subtle'
             }`}
           >
-            {prepaidTotalPrice
-              ? `${formatMoney(prepaidTotalPrice)} prepaid (₹${PREPAID_DISCOUNT_AMOUNT} off at checkout)`
-              : product.title}
+            {prepaidTotalPrice ? `${formatMoney(totalLinePrice)} COD` : product.title}
           </span>
         </div>
 

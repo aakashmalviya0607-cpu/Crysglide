@@ -27,14 +27,14 @@ export const Header: React.FC<HeaderProps> = ({
         <div
           className={`h-9 px-4 flex items-center justify-between gap-4 text-xs font-medium text-white ${
             HOLIDAY_THEME_ENABLED
-              ? 'bg-gradient-to-r from-crimson-700 via-leaf-700 to-crimson-700 border-b border-gold-400/25'
+              ? 'bg-gradient-to-r from-midnight-950 via-crimson-700 to-midnight-950 border-b border-gold-400/35'
               : 'bg-gradient-to-r from-pine-950 via-cobalt-700 to-leaf-700'
           }`}
         >
           <div className="flex-1 text-center truncate">
             {HOLIDAY_THEME_ENABLED
-              ? `${SEASON_COPY.saleName} price drop is live · Extra ₹${PREPAID_DISCOUNT_AMOUNT} off on prepaid orders at checkout · 2–7 day delivery`
-              : `Extra ₹${PREPAID_DISCOUNT_AMOUNT} off on prepaid orders at checkout · Discreet pan-India delivery in 2–7 days`}
+              ? `${SEASON_COPY.saleName} · Buy 1, Get 1 Free · Free shipping · Extra ₹${PREPAID_DISCOUNT_AMOUNT} off prepaid`
+              : `Free shipping · Extra ₹${PREPAID_DISCOUNT_AMOUNT} off prepaid orders · Discreet 2–7 day delivery`}
           </div>
           <button
             type="button"

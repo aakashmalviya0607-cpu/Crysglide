@@ -234,7 +234,9 @@ export default function App() {
 
     window.setTimeout(() => {
       if (sectionId && sectionId !== 'top') {
-        const el = document.getElementById(sectionId);
+        const el =
+          document.getElementById(sectionId) ||
+          (sectionId === 'product-image' ? document.getElementById('products') : null);
         if (el) {
           el.scrollIntoView({ behavior: 'smooth', block: 'start' });
           return;

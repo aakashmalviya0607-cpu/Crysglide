@@ -2,7 +2,9 @@ import React, { useEffect, useRef } from 'react';
 import { BRAND_LOGOS } from '../data/product';
 import { formatMoney, isSafeHttpsUrl, ShopifyCart } from '../lib/shopify';
 import {
+  BOGO_UNITS_PER_ORDER,
   HOLIDAY_THEME_ENABLED,
+  IS_NEW_YEAR,
   PREPAID_DISCOUNT_AMOUNT,
   SEASON_COPY,
   getPrepaidPrice,
@@ -64,6 +66,7 @@ export const BagModal: React.FC<BagModalProps> = ({
   const safeCheckoutUrl = cart && isSafeHttpsUrl(cart.checkoutUrl) ? cart.checkoutUrl : null;
   const subtotalText = cart ? formatMoney(cart.cost.subtotalAmount) : '₹0';
   const prepaidSubtotal = cart && hasLines ? getPrepaidPrice(cart.cost.subtotalAmount) : null;
+  const totalPads = (cart?.totalQuantity ?? 0) * (IS_NEW_YEAR ? BOGO_UNITS_PER_ORDER : 1);
   const checkoutTarget = getCheckoutTarget();
 
   return (
@@ -121,7 +124,7 @@ export const BagModal: React.FC<BagModalProps> = ({
         <div
           className={`px-6 py-3 border-b flex items-center gap-2 text-xs font-medium ${
             HOLIDAY_THEME_ENABLED
-              ? 'bg-crimson-100 border-crimson-500/20 text-crimson-700'
+              ? 'bg-gold-100 border-gold-400/45 text-pine-950'
               : 'bg-mint-100 border-mint-200 text-pine-950'
           }`}
         >
@@ -131,12 +134,16 @@ export const BagModal: React.FC<BagModalProps> = ({
             }`}
             aria-hidden="true"
           >
-            {HOLIDAY_THEME_ENABLED ? 'featured_seasonal_and_gifts' : 'local_shipping'}
+            {HOLIDAY_THEME_ENABLED ? 'card_giftcard' : 'local_shipping'}
           </span>
           <span>
-            {HOLIDAY_THEME_ENABLED
-              ? `${SEASON_COPY.saleName} price drop applied · Discreet 2–7 day delivery`
-              : 'Discreet pan-India delivery · Arrives in 2–7 days'}
+            {IS_NEW_YEAR
+              ? hasLines
+                ? `New Year offer: ${totalPads} pads will ship with your order`
+                : 'New Year offer: 2 pads ship per item ordered'
+              : HOLIDAY_THEME_ENABLED
+                ? `${SEASON_COPY.saleName} price drop applied · Discreet 2–7 day delivery`
+                : 'Discreet pan-India delivery · Arrives in 2–7 days'}
           </span>
         </div>
 
@@ -271,7 +278,17 @@ export const BagModal: React.FC<BagModalProps> = ({
             <div className="flex items-baseline justify-between gap-4">
               <div>
                 <span className="font-display text-sm font-semibold text-pine-950">Subtotal</span>
-                <p className="text-xs text-ink-subtle">Taxes &amp; shipping calculated at checkout</p>
+                <p className="flex items-center gap-1 text-xs text-ink-subtle">
+                  <span
+                    className="material-symbols-outlined text-[14px] text-leaf-600 shrink-0"
+                    aria-hidden="true"
+                  >
+                    local_shipping
+                  </span>
+                  <strong className="font-semibold text-leaf-700">Free shipping</strong>
+                  <span aria-hidden="true">·</span>
+                  <span>Inclusive of all taxes</span>
+                </p>
               </div>
               <span className="font-mono text-xl font-semibold text-pine-950 tabular-nums">
                 {subtotalText}
