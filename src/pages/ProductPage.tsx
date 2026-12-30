@@ -14,6 +14,7 @@ import {
   getSavingsAmount,
   hasRealOptions,
   ShopifyProduct,
+  ShopifyReviewSummary,
   ShopifyVariant,
 } from '../lib/shopify';
 import { ResilientImage } from '../components/ResilientImage';
@@ -24,6 +25,9 @@ import {
 import { SantaSleigh } from '../components/SantaSleigh';
 import { HolidayCountdown } from '../components/HolidayCountdown';
 import { PrepaidVsCodCard } from '../components/PrepaidVsCodCard';
+import { CustomerReviews } from '../components/CustomerReviews';
+import { RatingSummaryInline } from '../components/RatingSummaryInline';
+import { MIN_REVIEWS_TO_DISPLAY } from '../data/reviews';
 import {
   BOGO_UNITS_PER_ORDER,
   HOLIDAY_IMAGES,
@@ -59,6 +63,12 @@ export const ProductPage: React.FC<ProductPageProps> = ({
   const [selectedQty, setSelectedQty] = useState(1);
   const [justAdded, setJustAdded] = useState(false);
   const [checkedSafety, setCheckedSafety] = useState<Record<string, boolean>>({});
+  const [liveReviewSummary, setLiveReviewSummary] = useState<ShopifyReviewSummary | null>(null);
+  const rawReviewSummary = liveReviewSummary ?? product?.reviewSummary ?? null;
+  const effectiveReviewSummary =
+    rawReviewSummary && rawReviewSummary.count >= MIN_REVIEWS_TO_DISPLAY
+      ? rawReviewSummary
+      : null;
 
   useEffect(() => {
     if (product) {
@@ -506,6 +516,14 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                         {formatMoney(totalLinePrice)} COD
                       </span>
                     )}
+                    <div className="pt-1">
+                      <RatingSummaryInline
+                        rating={effectiveReviewSummary?.average}
+                        count={effectiveReviewSummary?.count}
+                        tone="light"
+                        onClick={() => scrollToSection('reviews')}
+                      />
+                    </div>
                   </div>
                   <p className="flex flex-wrap items-center gap-1.5 text-xs text-ink-subtle">
                     <span
@@ -734,6 +752,9 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                   { id: 'product-details', label: 'Overview & details', active: true },
                   { id: 'how-to-use', label: 'How to use & care', active: false },
                   { id: 'safety-notes', label: 'Before your first glide', active: false },
+                  ...(effectiveReviewSummary
+                    ? [{ id: 'reviews', label: 'Customer reviews', active: false }]
+                    : []),
                   { id: 'faq', label: 'Frequently asked questions', active: false },
                 ].map((link) => (
                   <a
@@ -1032,6 +1053,16 @@ export const ProductPage: React.FC<ProductPageProps> = ({
           </div>
         </section>
       )}
+
+      {/* 5.5 Customer Reviews & Trust Guarantees */}
+      <CustomerReviews
+        id="reviews"
+        productId={product.id}
+        productTitle={product.title}
+        metafieldSummary={product.reviewSummary}
+        surfaceTone="cobalt"
+        onSummaryChange={setLiveReviewSummary}
+      />
 
       {/* 6. Hairline FAQ Accordion */}
       <section

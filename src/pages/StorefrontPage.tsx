@@ -20,6 +20,7 @@ import {
   hasRealOptions,
   ShopifyConfigStatus,
   ShopifyProduct,
+  ShopifyReviewSummary,
   ShopifyVariant,
 } from '../lib/shopify';
 import { ResilientImage } from '../components/ResilientImage';
@@ -27,6 +28,9 @@ import { getShortProductSummary } from '../components/FormattedDescription';
 import { SantaSleigh } from '../components/SantaSleigh';
 import { HolidayCountdown } from '../components/HolidayCountdown';
 import { PrepaidVsCodCard } from '../components/PrepaidVsCodCard';
+import { CustomerReviews } from '../components/CustomerReviews';
+import { RatingSummaryInline } from '../components/RatingSummaryInline';
+import { MIN_REVIEWS_TO_DISPLAY } from '../data/reviews';
 import {
   BOGO_USE_CASES,
   HOLIDAY_IMAGES,
@@ -130,6 +134,12 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
   const [activeFitId, setActiveFitId] = useState<string>(FIT_CHECK_ITEMS[0].id);
   const [checkedSafety, setCheckedSafety] = useState<Record<string, boolean>>({});
   const [faqCategory, setFaqCategory] = useState<FaqCategory>('all');
+  const [liveReviewSummary, setLiveReviewSummary] = useState<ShopifyReviewSummary | null>(null);
+  const rawReviewSummary = liveReviewSummary ?? featuredProduct?.reviewSummary ?? null;
+  const effectiveReviewSummary =
+    rawReviewSummary && rawReviewSummary.count >= MIN_REVIEWS_TO_DISPLAY
+      ? rawReviewSummary
+      : null;
 
   useEffect(() => {
     if (featuredProduct) {
@@ -290,6 +300,14 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                     <span aria-hidden="true">·</span>
                     <span>Inclusive of all taxes</span>
                   </span>
+                  <div className="pt-1">
+                    <RatingSummaryInline
+                      rating={effectiveReviewSummary?.average}
+                      count={effectiveReviewSummary?.count}
+                      tone="dark"
+                      onClick={() => onNavigate('storefront', 'reviews')}
+                    />
+                  </div>
                 </div>
               )}
 
@@ -771,6 +789,14 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                         {formatMoney(featuredPrice)} COD
                       </span>
                     )}
+                    <div className="pt-1">
+                      <RatingSummaryInline
+                        rating={effectiveReviewSummary?.average}
+                        count={effectiveReviewSummary?.count}
+                        tone="light"
+                        onClick={() => onNavigate('storefront', 'reviews')}
+                      />
+                    </div>
                   </div>
                   <p className="flex flex-wrap items-center gap-1.5 text-xs text-ink-subtle">
                     <span
@@ -1494,6 +1520,16 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
           </div>
         </div>
       </section>
+
+      {/* 8.5 Customer Reviews & Trust Guarantees */}
+      <CustomerReviews
+        id="reviews"
+        productId={featuredProduct?.id ?? null}
+        productTitle={featuredProduct?.title || 'Crysglide'}
+        metafieldSummary={featuredProduct?.reviewSummary ?? null}
+        surfaceTone="cobalt"
+        onSummaryChange={setLiveReviewSummary}
+      />
 
       {/* 9. Filterable FAQ Accordion */}
       <section

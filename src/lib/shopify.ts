@@ -31,6 +31,11 @@ export interface ShopifyVariant {
   selectedOptions: ShopifySelectedOption[];
 }
 
+export interface ShopifyReviewSummary {
+  average: number;
+  count: number;
+}
+
 export interface ShopifyProduct {
   id: string;
   handle: string;
@@ -52,6 +57,7 @@ export interface ShopifyProduct {
   images: ShopifyImage[];
   options: ShopifyProductOption[];
   variants: ShopifyVariant[];
+  reviewSummary: ShopifyReviewSummary | null;
 }
 
 export interface ShopifyCartLine {
@@ -337,6 +343,14 @@ const PRODUCT_FRAGMENT = `
       }
     }
   }
+  metafields(identifiers: [
+    { namespace: "reviews", key: "rating" },
+    { namespace: "reviews", key: "rating_count" }
+  ]) {
+    namespace
+    key
+    value
+  }
 `;
 
 const GET_PRODUCTS_QUERY = `
@@ -478,6 +492,12 @@ const CART_LINES_REMOVE_MUTATION = `
   }
 `;
 
+interface RawMetafield {
+  namespace?: string;
+  key?: string;
+  value?: string;
+}
+
 interface RawProduct {
   id: string;
   handle: string;
@@ -494,6 +514,7 @@ interface RawProduct {
   images: { nodes: ShopifyImage[] };
   options: ShopifyProductOption[];
   variants: { nodes: ShopifyVariant[] };
+  metafields?: Array<RawMetafield | null>;
 }
 
 interface RawCart {
@@ -502,6 +523,38 @@ interface RawCart {
   totalQuantity: number;
   cost: ShopifyCart['cost'];
   lines: { nodes: ShopifyCartLine[] };
+}
+
+function parseReviewMetafields(metafields: Array<RawMetafield | null> | undefined): ShopifyReviewSummary | null {
+  if (!Array.isArray(metafields)) return null;
+  let average: number | null = null;
+  let count: number | null = null;
+
+  for (const field of metafields) {
+    if (!field || typeof field.value !== 'string') continue;
+    if (field.namespace === 'reviews' && field.key === 'rating') {
+      try {
+        const parsed = JSON.parse(field.value) as { value?: string | number };
+        const num = Number(parsed?.value);
+        if (Number.isFinite(num) && num > 0 && num <= 5) {
+          average = Math.round(num * 10) / 10;
+        }
+      } catch {
+        const num = Number(field.value);
+        if (Number.isFinite(num) && num > 0 && num <= 5) {
+          average = Math.round(num * 10) / 10;
+        }
+      }
+    } else if (field.namespace === 'reviews' && field.key === 'rating_count') {
+      const num = Math.floor(Number(field.value));
+      if (Number.isFinite(num) && num > 0) {
+        count = num;
+      }
+    }
+  }
+
+  if (average === null || count === null || count <= 0) return null;
+  return { average, count };
 }
 
 function mapProduct(raw: RawProduct): ShopifyProduct {
@@ -527,6 +580,7 @@ function mapProduct(raw: RawProduct): ShopifyProduct {
     images: safeImages,
     options: raw.options ?? [],
     variants: safeVariants,
+    reviewSummary: parseReviewMetafields(raw.metafields),
   };
 }
 
